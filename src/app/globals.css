@@ -23,6 +23,15 @@
   --color-accent: #b0576a;
   --color-accent-forte: #8e4455;
   --color-accent-suave: #f3e3e6;
+  --color-chip: #fbf2ee;
+
+  /* Status (mockups contratos/vencimentos). Fixos — viram tokens definitivos na Etapa 8. */
+  --color-pago: #3f8f6b;
+  --color-pago-suave: #e3f0ea;
+  --color-avencer: #b4791e;
+  --color-avencer-suave: #f6ecd9;
+  --color-vencido: #b3261e;
+  --color-vencido-suave: #fbe4e1;
 }
 
 body {

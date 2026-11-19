@@ -21,19 +21,17 @@ describe("banco — seed aplicado", () => {
     expect([c?.nomeNoivo1, c?.nomeNoivo2]).toEqual(["Bárbara", "Rildo"]);
   });
 
-  it("os 2 users existem com senha em hash scrypt", async () => {
-    const users = await prisma.user.findMany({ where: { email: { in: SEED_USERS.map((u) => u.email) } } });
-    expect(users).toHaveLength(2);
-    for (const u of users) expect(u.senhaHash).toMatch(/^scrypt\$/);
-  });
-
-  it("o casamento tem exatamente 1 OWNER e 1 PARCEIRO, com os papéis certos", async () => {
+  // Os e-mails do seed são placeholders e podem ter sido trocados pelo `npm run usuario:acesso`;
+  // por isso conferimos a ESTRUTURA (2 membros, papéis, nomes, hash), não os e-mails.
+  it("o casamento tem 2 membros (1 OWNER + 1 PARCEIRO) com os nomes do seed e senha em hash scrypt", async () => {
     const ms = await prisma.membership.findMany({
       where: { casamentoId: SEED_CASAMENTO.id },
-      include: { user: { select: { email: true } } },
+      include: { user: { select: { nome: true, senhaHash: true } } },
     });
-    const porEmail = Object.fromEntries(ms.map((m) => [m.user.email, m.papel]));
-    expect(porEmail).toEqual(Object.fromEntries(SEED_USERS.map((u) => [u.email, u.papel])));
+    expect(ms).toHaveLength(2);
+    const porNome = Object.fromEntries(ms.map((m) => [m.user.nome, m.papel]));
+    expect(porNome).toEqual(Object.fromEntries(SEED_USERS.map((u) => [u.nome, u.papel])));
+    for (const m of ms) expect(m.user.senhaHash).toMatch(/^scrypt\$/);
   });
 
   it("Decimal volta como Prisma.Decimal (sem Float) — round-trip de leitura", async () => {

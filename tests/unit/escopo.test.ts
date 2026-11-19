@@ -1,37 +1,69 @@
-// Garante que TODA consulta da camada de dados filtra pelo casamentoId do contexto.
+// Garante que TODA consulta (leitura e escrita) da camada de dados filtra pelo casamentoId do contexto.
+import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import type { CasamentoAtual } from "@/server/tenant";
 import * as dadosCasamento from "@/server/dados/casamento";
 import * as dadosContratos from "@/server/dados/contratos";
+import * as escritaContratos from "@/server/dados/contratos-escrita";
+import type { DadosContrato } from "@/lib/contratos/formulario";
 import { dbGravador } from "./_fakes";
 
 const ctx = { userId: "u1", casamentoId: "CASAMENTO_A", papel: "OWNER" } as CasamentoAtual;
 
-/** Procura casamentoId (ou id do casamento) em qualquer nível do `where`. */
-function filtraPorCasamento(where: unknown, model: string): boolean {
-  if (!where || typeof where !== "object") return false;
-  const w = where as Record<string, unknown>;
-  if (w.casamentoId === ctx.casamentoId) return true;
-  if (model === "casamento" && w.id === ctx.casamentoId) return true;
-  return Object.values(w).some((v) => filtraPorCasamento(v, model));
+/** Procura casamentoId (ou id do casamento) em qualquer nível de `where` — ou em `data` (criação). */
+function filtraPorCasamento(args: any, model: string, metodo: string): boolean {
+  const alvo = metodo === "create" ? args?.data : args?.where;
+  const busca = (v: unknown): boolean => {
+    if (!v || typeof v !== "object") return false;
+    const w = v as Record<string, unknown>;
+    if (w.casamentoId === ctx.casamentoId) return true;
+    if (model === "casamento" && w.id === ctx.casamentoId) return true;
+    return Object.values(w).some(busca);
+  };
+  // Em `create`, só vale o casamentoId no nível do próprio registro.
+  return metodo === "create" ? alvo?.casamentoId === ctx.casamentoId : busca(alvo);
 }
 
-const casos: Array<[string, (db: any) => Promise<unknown>]> = [
+const dados: DadosContrato = {
+  fornecedor: "Buffet",
+  categoria: "ALIMENTACAO",
+  termos: { valorTotal: new Decimal("3000"), entrada: new Decimal("0"), numeroParcelas: 3, primeiroVencimento: "2026-12-10", diaVencimento: null },
+};
+
+/** Contrato existente devolvido pelo findFirst no fluxo de atualização. */
+const contratoExistente = {
+  id: "CONTRATO_X",
+  valorTotal: "1000.00",
+  entrada: "0.00",
+  diaVencimento: null,
+  parcelas: [{ numero: 1, vencimento: new Date("2026-12-10T00:00:00Z"), pago: false }],
+};
+
+const casos: Array<[string, (db: any) => Promise<unknown>, Record<string, unknown>?]> = [
   ["obterCasamento", (db) => dadosCasamento.obterCasamento(db, ctx)],
   ["listarMembros", (db) => dadosCasamento.listarMembros(db, ctx)],
   ["listarContratos", (db) => dadosContratos.listarContratos(db, ctx)],
+  ["listarContratosComParcelas", (db) => dadosContratos.listarContratosComParcelas(db, ctx)],
   ["obterContrato", (db) => dadosContratos.obterContrato(db, ctx, "CONTRATO_X")],
+  ["obterContratoComParcelas", (db) => dadosContratos.obterContratoComParcelas(db, ctx, "CONTRATO_X")],
   ["listarParcelas", (db) => dadosContratos.listarParcelas(db, ctx)],
   ["listarParcelas (por contrato)", (db) => dadosContratos.listarParcelas(db, ctx, { contratoId: "CONTRATO_X" })],
+  ["listarParcelasComContrato", (db) => dadosContratos.listarParcelasComContrato(db, ctx)],
   ["obterParcela", (db) => dadosContratos.obterParcela(db, ctx, "PARCELA_X")],
+  ["criarContrato", (db) => escritaContratos.criarContrato(db, ctx, dados)],
+  ["atualizarContrato", (db) => escritaContratos.atualizarContrato(db, ctx, "CONTRATO_X", dados), { "contrato.findFirst": contratoExistente }],
+  ["removerContrato", (db) => escritaContratos.removerContrato(db, ctx, "CONTRATO_X")],
+  ["marcarParcela", (db) => escritaContratos.marcarParcela(db, ctx, "PARCELA_X", true)],
 ];
 
 describe("camada de dados — escopo por casamentoId", () => {
-  it.each(casos)("%s filtra pelo casamentoId do contexto", async (_nome, fn) => {
-    const { db, chamadas } = dbGravador();
+  it.each(casos)("%s filtra pelo casamentoId do contexto", async (_nome, fn, respostas) => {
+    const { db, chamadas } = dbGravador(respostas);
     await fn(db);
     expect(chamadas.length).toBeGreaterThan(0);
-    for (const c of chamadas) expect(filtraPorCasamento(c.args?.where, c.model), `${c.model}.${c.metodo}`).toBe(true);
+    for (const c of chamadas) {
+      expect(filtraPorCasamento(c.args, c.model, c.metodo), `${c.model}.${c.metodo}`).toBe(true);
+    }
   });
 
   it("obter* por id usam findFirst com id E casamento (nunca findUnique só por id)", async () => {
@@ -43,9 +75,87 @@ describe("camada de dados — escopo por casamentoId", () => {
     expect(chamadas[1].args.where).toEqual({ id: "PARCELA_X", contrato: { casamentoId: "CASAMENTO_A" } });
   });
 
+  it("escritas por id usam id E casamento no where", async () => {
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": contratoExistente });
+    await escritaContratos.removerContrato(db, ctx, "C1");
+    await escritaContratos.marcarParcela(db, ctx, "P1", true);
+    await escritaContratos.atualizarContrato(db, ctx, "C1", dados);
+    const where = chamadas.map((c) => [`${c.model}.${c.metodo}`, c.args.where]);
+    expect(where).toEqual([
+      ["contrato.deleteMany", { id: "C1", casamentoId: "CASAMENTO_A" }],
+      ["parcela.updateMany", { id: "P1", contrato: { casamentoId: "CASAMENTO_A" } }],
+      ["contrato.findFirst", { id: "C1", casamentoId: "CASAMENTO_A" }],
+      ["contrato.update", { id: "C1", casamentoId: "CASAMENTO_A" }],
+    ]);
+  });
+
   it("todas as funções exportadas da camada de dados estão cobertas por este teste", () => {
-    const exportadas = [...Object.keys(dadosCasamento), ...Object.keys(dadosContratos)].sort();
+    const exportadas = [dadosCasamento, dadosContratos, escritaContratos]
+      .flatMap((m) => Object.entries(m).filter(([, v]) => typeof v === "function").map(([k]) => k))
+      .sort();
     const cobertas = [...new Set(casos.map(([n]) => n.split(" ")[0]))].sort();
     expect(cobertas).toEqual(exportadas);
+  });
+});
+
+describe("regras de escrita (com banco falso)", () => {
+  it("criarContrato grava valores como texto com 2 casas e as parcelas geradas", async () => {
+    const { db, chamadas } = dbGravador();
+    await escritaContratos.criarContrato(db, ctx, {
+      ...dados,
+      termos: { ...dados.termos, valorTotal: new Decimal("1000"), numeroParcelas: 3 },
+    });
+    const data = chamadas[0].args.data;
+    expect(data).toMatchObject({ casamentoId: "CASAMENTO_A", valorTotal: "1000.00", entrada: "0.00" });
+    expect(data.parcelas.create.map((p: any) => p.valor)).toEqual(["333.34", "333.33", "333.33"]);
+    expect(data.parcelas.create[0].vencimento).toEqual(new Date("2026-12-10T00:00:00Z"));
+  });
+
+  it("atualizar: contrato de outro casamento (findFirst null) → NAO_ENCONTRADO, sem update", async () => {
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": null });
+    expect(await escritaContratos.atualizarContrato(db, ctx, "C1", dados)).toEqual({ ok: false, motivo: "NAO_ENCONTRADO" });
+    expect(chamadas.map((c) => c.metodo)).toEqual(["findFirst"]);
+  });
+
+  it("atualizar: mudar termos com parcela paga → TERMOS_COM_PAGAMENTO, sem update", async () => {
+    const pago = { ...contratoExistente, parcelas: [{ ...contratoExistente.parcelas[0], pago: true }] };
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": pago });
+    expect(await escritaContratos.atualizarContrato(db, ctx, "C1", dados)).toEqual({ ok: false, motivo: "TERMOS_COM_PAGAMENTO" });
+    expect(chamadas.map((c) => c.metodo)).toEqual(["findFirst"]);
+  });
+
+  it("atualizar: só nome/categoria com parcela paga → permitido e NÃO mexe nas parcelas", async () => {
+    const pago = { ...contratoExistente, parcelas: [{ ...contratoExistente.parcelas[0], pago: true }] };
+    const mesmosTermos: DadosContrato = {
+      fornecedor: "Novo nome",
+      categoria: "OUTROS",
+      termos: { valorTotal: new Decimal("1000"), entrada: new Decimal("0"), numeroParcelas: 1, primeiroVencimento: "2026-12-10", diaVencimento: null },
+    };
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": pago });
+    expect(await escritaContratos.atualizarContrato(db, ctx, "C1", mesmosTermos)).toEqual({ ok: true, parcelasRegeradas: false });
+    expect(chamadas[1].args.data).toEqual({ fornecedor: "Novo nome", categoria: "OUTROS" });
+  });
+
+  it("atualizar: termos novos sem pagamento → regera parcelas (apaga as antigas DESTE contrato e cria as novas)", async () => {
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": contratoExistente });
+    expect(await escritaContratos.atualizarContrato(db, ctx, "C1", dados)).toEqual({ ok: true, parcelasRegeradas: true });
+    const data = chamadas[1].args.data;
+    expect(data.parcelas.deleteMany).toEqual({});
+    expect(data.parcelas.create).toHaveLength(3);
+    expect(data.valorTotal).toBe("3000.00");
+  });
+
+  it("marcarParcela: pago grava dataPagamento; desmarcar limpa", async () => {
+    const { db, chamadas } = dbGravador();
+    const quando = new Date("2026-11-19T15:00:00Z");
+    await escritaContratos.marcarParcela(db, ctx, "P1", true, quando);
+    await escritaContratos.marcarParcela(db, ctx, "P1", false);
+    expect(chamadas.map((c) => c.args.data)).toEqual([{ pago: true, dataPagamento: quando }, { pago: false, dataPagamento: null }]);
+  });
+
+  it("remover/marcar retornam false quando nada casa (id de outro casamento)", async () => {
+    const { db } = dbGravador({ "contrato.deleteMany": { count: 0 }, "parcela.updateMany": { count: 0 } });
+    expect(await escritaContratos.removerContrato(db, ctx, "C1")).toBe(false);
+    expect(await escritaContratos.marcarParcela(db, ctx, "P1", true)).toBe(false);
   });
 });

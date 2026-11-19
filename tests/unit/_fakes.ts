@@ -39,14 +39,21 @@ export const verificarFalso = async (s: string, h: string) => h === `hash(${s})`
  * DB "gravador": qualquer db.<model>.<metodo>(args) é registrado e devolve [] / null.
  * Serve para inspecionar exatamente quais filtros cada consulta usou.
  */
-export function dbGravador() {
+export function dbGravador(respostas: Record<string, unknown> = {}) {
   const chamadas: Array<{ model: string; metodo: string; args: any }> = [];
+  const padrao = (metodo: string) => {
+    if (metodo === "findMany") return [];
+    if (metodo === "updateMany" || metodo === "deleteMany") return { count: 1 };
+    if (metodo === "create" || metodo === "update") return { id: "gerado" };
+    return null;
+  };
   const db = new Proxy({}, {
     get: (_t, model: string) =>
       new Proxy({}, {
         get: (_t2, metodo: string) => async (args: unknown) => {
           chamadas.push({ model, metodo, args });
-          return metodo.startsWith("findMany") ? [] : null;
+          const chave = `${model}.${metodo}`;
+          return chave in respostas ? respostas[chave] : padrao(metodo);
         },
       }),
   });
