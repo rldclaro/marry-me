@@ -1,7 +1,7 @@
 // Etapa 6 — onboarding, configurações, temas, convites (regras sem banco).
 import { describe, expect, it } from "vitest";
 import { interpretarCasamentoForm, valoresDoCasamento } from "@/lib/casamento-form";
-import { PALETAS, TEMAS, contraste, ehTema, variaveisDoTema } from "@/lib/temas";
+import { PALETAS, TEMAS, atributoTema, ehTema } from "@/lib/temas";
 import { destinoSeguro } from "@/lib/redirecionamento";
 import { ehRotaPublica } from "@/lib/rotas";
 import { gerarToken, hashToken, mascararEmail, tokenPlausivel, MAX_MEMBROS } from "@/server/convites/token";
@@ -51,29 +51,14 @@ describe("formulário do casal (onboarding/configurações)", () => {
   });
 });
 
-describe("temas", () => {
+describe("temas (presets)", () => {
+  // Cores aplicadas e contraste: ver tests/unit/tokens.test.ts (Etapa 8).
   it("4 presets do mockup, padrão Rosé", () => {
     expect(TEMAS.map((t) => PALETAS[t].amostra)).toEqual(["#B0576A", "#378ADD", "#3F8F6B", "#C9A27A"]);
-    expect(variaveisDoTema(null)["--color-accent"]).toBe("#B0576A");
-    expect(variaveisDoTema("INVALIDO")["--color-accent"]).toBe("#B0576A");
+    expect(atributoTema(null)).toBe("ROSE");
+    expect(atributoTema("INVALIDO")).toBe("ROSE");
+    expect(atributoTema("AZUL")).toBe("AZUL");
     expect(ehTema("AZUL")).toBe(true);
-  });
-
-  it.each(TEMAS)("%s: accent tem contraste AA (≥ 4,5:1) com texto branco (botões) e texto forte sobre o suave", (t) => {
-    const p = PALETAS[t];
-    expect(contraste(p.accent, "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
-    expect(contraste(p.forte, p.suave)).toBeGreaterThanOrEqual(4.5); // texto forte sobre fundo suave (selos)
-  });
-
-  it.each(TEMAS.filter((t) => t !== "ROSE"))("%s: accent como texto sobre o fundo marfim também é AA", (t) => {
-    expect(contraste(PALETAS[t].accent, "#FAF7F3")).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("PENDÊNCIA CONHECIDA (Etapa 8): Rosé do mockup como texto sobre o marfim fica em 4,45:1 — pouco abaixo de AA", () => {
-    // Cor de marca vinda do mockup; não alterada sem decisão do casal. A Etapa 8 (tokens/WCAG) resolve.
-    const c = contraste(PALETAS.ROSE.accent, "#FAF7F3");
-    expect(c).toBeGreaterThan(4.4);
-    expect(c).toBeLessThan(4.5);
   });
 });
 

@@ -13,11 +13,11 @@ export function FormLogin({ destino }: { destino: string }) {
       <Campo nome="email" rotulo="E-mail" tipo="email" autoComplete="email" valorInicial={estado?.valores?.email} />
       <Campo nome="senha" rotulo="Senha" tipo="password" autoComplete="current-password" />
       {estado?.erro && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-vencido">
           {estado.erro}
         </p>
       )}
-      <button type="submit" disabled={pendente} className="rounded-md bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <button type="submit" disabled={pendente} className="rounded-md bg-accent hover:bg-accent-forte font-medium px-4 py-2 text-sobre-accent disabled:opacity-60">
         {pendente ? "Entrando…" : "Entrar"}
       </button>
       <p className="text-center text-sm">

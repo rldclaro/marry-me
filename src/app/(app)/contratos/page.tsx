@@ -42,7 +42,7 @@ export default async function ContratosPage() {
         <div className="rounded-2xl border border-dashed border-borda bg-superficie p-8 text-center">
           <p className="font-medium">Nenhum contrato ainda.</p>
           <p className="mt-1 text-sm text-suave">Cadastre o primeiro fornecedor e as parcelas são geradas automaticamente.</p>
-          <Link href="/contratos/novo" className="mt-4 inline-block rounded-[10px] bg-accent px-4 py-2.5 text-sm font-medium text-white">
+          <Link href="/contratos/novo" className="mt-4 inline-block rounded-[10px] bg-accent px-4 py-2.5 text-sm font-medium text-sobre-accent">
             + Novo contrato
           </Link>
         </div>

@@ -90,7 +90,7 @@ export function FormCasamento(props: {
       <button
         type="submit"
         disabled={pendente}
-        className="mt-2 rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-white hover:bg-accent-forte disabled:opacity-60"
+        className="mt-2 rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-sobre-accent hover:bg-accent-forte disabled:opacity-60"
       >
         {pendente ? props.rotuloPendente : props.rotuloBotao}
       </button>

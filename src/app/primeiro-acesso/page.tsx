@@ -32,13 +32,13 @@ export default async function PrimeiroAcessoPage() {
     <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_INICIO }} />
     <main className="mx-auto flex min-h-screen w-full max-w-[440px] flex-col justify-center px-6 py-10">
       <div className="mb-[26px] text-center">
-        <div className="font-script text-[44px] leading-none text-accent">Bem-vindos</div>
+        <div className="font-script text-[44px] leading-none text-accent-texto">Bem-vindos</div>
         <p className="mt-2 text-sm text-suave">Vamos configurar o casamento de vocês</p>
         <p className="mt-1.5 text-xs text-apagado">Passo 1 de 2</p>
       </div>
 
       {convites.length > 0 && (
-        <div role="status" className="mb-5 rounded-xl border border-accent/30 bg-accent-suave p-3.5 text-sm text-accent-forte">
+        <div role="status" className="mb-5 rounded-xl border border-accent/30 bg-accent-suave p-3.5 text-sm text-accent-texto">
           <p className="font-semibold">Você foi convidado(a)!</p>
           <p className="mt-1 text-texto-2">
             {convites[0].criadoPor.nome} convidou você para o casamento{" "}

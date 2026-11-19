@@ -15,7 +15,7 @@ import type { CasalShell } from "@/components/shell/tipos";
 import { Splash } from "@/components/splash/splash";
 import { SinalPaginaPronta } from "@/components/splash/sinais";
 import { CarregandoPainel } from "@/components/shell/carregando";
-import { variaveisDoTema } from "@/lib/temas";
+import { atributoTema } from "@/lib/temas";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { ctx } = await exigirContextoDaPagina();
@@ -37,8 +37,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           Em navegação interna (ex.: após o login) este script não roda — e a splash conta da montagem. */}
       <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_INICIO }} />
 
-      {/* Tema do casal: sobrescreve as variáveis de accent para todo o app logado. */}
-      <div className="flex min-h-screen" style={variaveisDoTema(casamento?.tema) as React.CSSProperties}>
+      {/* Tema do casal: data-tema troca o accent no app inteiro (claro e escuro — ver tokens.css). */}
+      <div className="flex min-h-screen" data-tema={atributoTema(casamento?.tema)}>
         <Sidebar casal={casal} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopoMobile casal={casal} />

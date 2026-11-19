@@ -14,7 +14,7 @@ export function Sidebar({ casal }: { casal: CasalShell }) {
       {/* Marca */}
       <div className="flex items-center gap-3 px-1.5 pb-2">
         <div className="flex size-10 flex-none items-center justify-center rounded-xl bg-accent-suave">
-          <span className="font-serif text-[17px] font-semibold tracking-[0.04em] text-accent-forte">{casal.selo}</span>
+          <span className="font-serif text-[17px] font-semibold tracking-[0.04em] text-accent-texto">{casal.selo}</span>
         </div>
         <div className="min-w-0">
           <div className="font-serif text-[19px] font-semibold uppercase tracking-[0.14em]">Marry Me</div>
@@ -34,7 +34,7 @@ export function Sidebar({ casal }: { casal: CasalShell }) {
               href={item.href}
               aria-current={ativo ? "page" : undefined}
               className={`flex items-center gap-3 rounded-[10px] px-[13px] py-[11px] text-sm transition-colors ${
-                ativo ? "bg-accent-suave font-medium text-accent-forte" : "text-texto-2 hover:bg-hover"
+                ativo ? "bg-accent-suave font-medium text-accent-texto" : "text-texto-2 hover:bg-hover"
               }`}
             >
               <Icone nome={item.icone} className="size-[19px] flex-none" />
@@ -61,12 +61,12 @@ export function Sidebar({ casal }: { casal: CasalShell }) {
 
       {/* Rodapé: casal */}
       <div className="flex items-center gap-2.5 rounded-xl border border-borda p-3">
-        <div className="flex size-[34px] flex-none items-center justify-center rounded-full bg-accent text-[13px] font-semibold text-white">
+        <div className="flex size-[34px] flex-none items-center justify-center rounded-full bg-accent text-[13px] font-semibold text-sobre-accent">
           {casal.iniciais}
         </div>
         <div className="min-w-0">
           <div className="truncate text-[13px] font-medium">{casal.nome}</div>
-          <div className="text-xs text-accent">{casal.contagem}</div>
+          <div className="text-xs text-accent-texto">{casal.contagem}</div>
         </div>
       </div>
     </aside>

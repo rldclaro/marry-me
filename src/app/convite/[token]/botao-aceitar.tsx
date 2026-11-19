@@ -12,7 +12,7 @@ export function BotaoAceitar({ token }: { token: string }) {
           {estado.erro}
         </p>
       )}
-      <button type="submit" disabled={pendente} className="rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-white hover:bg-accent-forte disabled:opacity-60">
+      <button type="submit" disabled={pendente} className="rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-sobre-accent hover:bg-accent-forte disabled:opacity-60">
         {pendente ? "Entrando…" : "Aceitar convite"}
       </button>
     </form>

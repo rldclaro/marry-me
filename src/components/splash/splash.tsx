@@ -108,7 +108,7 @@ function Barra({ progresso }: { progresso: number }) {
           </div>
         </div>
       </div>
-      <div className="text-xs tracking-[0.18em] text-creme/55 uppercase">preparando o grande dia</div>
+      <div className="text-xs tracking-[0.18em] text-creme/75 uppercase">preparando o grande dia</div>
     </div>
   );
 }
@@ -121,7 +121,7 @@ function Marca() {
         <span className="pl-[0.3em] font-serif text-2xl font-medium tracking-[0.3em] text-creme uppercase">Marry Me</span>
         <span className="h-px w-[34px] bg-dourado/55" />
       </div>
-      <div className="font-serif text-base tracking-[0.03em] text-creme/60 italic">do sonho ao altar</div>
+      <div className="font-serif text-base tracking-[0.03em] text-creme/80 italic">do sonho ao altar</div>
     </div>
   );
 }

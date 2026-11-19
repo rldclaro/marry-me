@@ -36,7 +36,7 @@ export default async function ConvitePage({ params }: { params: Promise<{ token:
     return (
       <Moldura>
         <p className="text-texto-2">{INVALIDO[situacao]}</p>
-        <Link href="/" className="text-sm font-semibold text-accent">
+        <Link href="/" className="text-sm font-semibold text-accent-texto">
           Ir para o início
         </Link>
       </Moldura>
@@ -48,7 +48,7 @@ export default async function ConvitePage({ params }: { params: Promise<{ token:
   const session = await auth();
   const cabecalho = (
     <div>
-      <div className="font-script text-[40px] leading-none text-accent">{casal}</div>
+      <div className="font-script text-[40px] leading-none text-accent-texto">{casal}</div>
       <p className="mt-3 text-sm text-texto-2">
         {convite.criadoPor.nome} convidou você para acompanhar o painel do casamento.
       </p>
@@ -63,7 +63,7 @@ export default async function ConvitePage({ params }: { params: Promise<{ token:
       <Moldura>
         {cabecalho}
         <div className="flex flex-col gap-3">
-          <Link href={`/cadastro?de=${de}`} className="rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-white hover:bg-accent-forte">
+          <Link href={`/cadastro?de=${de}`} className="rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-sobre-accent hover:bg-accent-forte">
             Criar minha conta
           </Link>
           <Link href={`/login?de=${de}`} className="rounded-xl border border-borda bg-superficie p-[15px] text-[15px] font-semibold text-texto-2 hover:bg-hover">
@@ -98,7 +98,7 @@ export default async function ConvitePage({ params }: { params: Promise<{ token:
       <Moldura>
         {cabecalho}
         <p className="text-sm text-texto-2">Você já faz parte deste casamento.</p>
-        <Link href="/" className="rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-white">
+        <Link href="/" className="rounded-xl bg-accent p-[15px] text-[15px] font-semibold text-sobre-accent">
           Ir para o painel
         </Link>
       </Moldura>
@@ -111,7 +111,7 @@ export default async function ConvitePage({ params }: { params: Promise<{ token:
         <p className="rounded-[10px] bg-vencido-suave px-3 py-2 text-sm text-vencido">
           Sua conta já participa de outro casamento, então não é possível aceitar este convite.
         </p>
-        <Link href="/" className="text-sm font-semibold text-accent">
+        <Link href="/" className="text-sm font-semibold text-accent-texto">
           Voltar ao meu painel
         </Link>
       </Moldura>

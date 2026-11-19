@@ -1,48 +1,16 @@
 @import "tailwindcss";
 
-/*
- * Paleta do painel conforme docs/mockups (menu-desktop / menu-mobile).
- * Provisório: na Etapa 8 isto vira o sistema de tokens completo
- * (OKLCH, --accent customizável, cores de status fixas, claro/escuro).
- */
+/* Cores: tokens semânticos (OKLCH, claro/escuro, accent × status) — GERADOS de src/lib/tokens.ts. */
+@import "./tokens.css";
+
+/* Tipografia e sombra (não são cores). */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-script: var(--font-great-vibes), cursive;
 
-  --shadow-cartao: 0 1px 2px rgba(36, 31, 27, 0.04);
-
-  --color-fundo: #faf7f3;
-  --color-superficie: #ffffff;
-  --color-borda: #ece4da;
-  --color-divisor: #f0e8e0;
-  --color-hover: #f7efe8;
-
-  --color-texto: #241f1b;
-  --color-texto-2: #5c534b;
-  --color-suave: #8b827a;
-  --color-apagado: #b3a99f;
-
-  --color-accent: #b0576a;
-  --color-accent-forte: #8e4455;
-  --color-accent-suave: #f3e3e6;
-  --color-accent-2: #c77c78; /* tons do mockup visao-geral (barras e gradiente) */
-  --color-accent-3: #d8a39a;
-  --color-chip: #fbf2ee;
-
-  /* Splash (spec §7) — paleta fixa da abertura. */
-  --color-vinho: #3b1d2b;
-  --color-dourado: #d9b38c;
-  --color-creme: #f6ebe3;
-
-  /* Status (mockups contratos/vencimentos). Fixos — viram tokens definitivos na Etapa 8. */
-  --color-pago: #3f8f6b;
-  --color-pago-suave: #e3f0ea;
-  --color-avencer: #b4791e;
-  --color-avencer-suave: #f6ecd9;
-  --color-vencido: #b3261e;
-  --color-vencido-suave: #fbe4e1;
+  --shadow-cartao: 0 1px 2px rgb(0 0 0 / 0.05);
 }
 
 body {

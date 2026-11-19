@@ -64,7 +64,7 @@ export default async function VencimentosPage({ searchParams }: { searchParams: 
         <div className="rounded-2xl border border-dashed border-borda bg-superficie p-8 text-center">
           <p className="font-medium">Nenhuma parcela por aqui.</p>
           <p className="mt-1 text-sm text-suave">
-            As parcelas aparecem quando você cadastra um <Link href="/contratos/novo" className="text-accent-forte underline">contrato</Link>.
+            As parcelas aparecem quando você cadastra um <Link href="/contratos/novo" className="text-accent-texto underline">contrato</Link>.
           </p>
         </div>
       ) : (

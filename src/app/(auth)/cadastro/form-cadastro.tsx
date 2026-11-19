@@ -16,11 +16,11 @@ export function FormCadastro({ destino }: { destino: string }) {
       <Campo nome="senha" rotulo="Senha (mín. 8 caracteres)" tipo="password" autoComplete="new-password" erro={e.senha} />
       <Campo nome="confirmarSenha" rotulo="Confirme a senha" tipo="password" autoComplete="new-password" erro={e.confirmarSenha} />
       {estado?.erro && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-vencido">
           {estado.erro}
         </p>
       )}
-      <button type="submit" disabled={pendente} className="rounded-md bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <button type="submit" disabled={pendente} className="rounded-md bg-accent hover:bg-accent-forte font-medium px-4 py-2 text-sobre-accent disabled:opacity-60">
         {pendente ? "Criando conta…" : "Criar conta"}
       </button>
       <p className="text-center text-sm">

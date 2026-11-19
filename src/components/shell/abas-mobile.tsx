@@ -20,7 +20,7 @@ export function AbasMobile() {
             href={item.href}
             aria-current={ativo ? "page" : undefined}
             className={`flex flex-1 basis-0 flex-col items-center gap-1 text-[11px] ${
-              ativo ? "font-medium text-accent" : "text-suave"
+              ativo ? "font-medium text-accent-texto" : "text-suave"
             }`}
           >
             <Icone nome={item.icone} className="size-[22px]" />

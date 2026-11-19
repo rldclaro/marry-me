@@ -19,7 +19,7 @@ export function GastosPorCategoria({ visao, className = "" }: { visao: VisaoGera
 
       {visao.categorias.length === 0 ? (
         <p className="text-sm text-suave">
-          Sem contratos ainda. <Link href="/contratos/novo" className="font-semibold text-accent">Cadastre o primeiro</Link>.
+          Sem contratos ainda. <Link href="/contratos/novo" className="font-semibold text-accent-texto">Cadastre o primeiro</Link>.
         </p>
       ) : (
         <>

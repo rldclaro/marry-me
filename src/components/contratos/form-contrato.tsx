@@ -171,7 +171,7 @@ export function FormContrato(props: {
       )}
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={pendente} className="rounded-[10px] bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-forte disabled:opacity-60">
+        <button type="submit" disabled={pendente} className="rounded-[10px] bg-accent px-5 py-2.5 text-sm font-medium text-sobre-accent hover:bg-accent-forte disabled:opacity-60">
           {pendente ? "Salvando…" : props.contratoId ? "Salvar alterações" : "Criar contrato"}
         </button>
         <Link href={props.contratoId ? `/contratos/${props.contratoId}` : "/contratos"} className="rounded-[10px] border border-borda bg-superficie px-5 py-2.5 text-sm font-medium text-texto-2 hover:bg-hover">

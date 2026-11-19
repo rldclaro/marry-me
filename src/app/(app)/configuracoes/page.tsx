@@ -45,7 +45,7 @@ export default async function ConfiguracoesPage() {
             O casal
           </h2>
           <Link href="/configuracoes/casal" className={`${CARD} flex items-center gap-3 hover:border-accent/40`}>
-            <div className="flex size-11 flex-none items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-white">
+            <div className="flex size-11 flex-none items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-sobre-accent">
               {iniciaisCasal(casamento.nomeNoivo1, casamento.nomeNoivo2)}
             </div>
             <div className="min-w-0 flex-auto">
@@ -72,7 +72,7 @@ export default async function ConfiguracoesPage() {
             <ul className="flex flex-col gap-3">
               {membros.map((m) => (
                 <li key={m.user.id} className="flex items-center gap-2.5">
-                  <div className="flex size-[30px] flex-none items-center justify-center rounded-full bg-accent-suave text-xs font-semibold text-accent-forte">
+                  <div className="flex size-[30px] flex-none items-center justify-center rounded-full bg-accent-suave text-xs font-semibold text-accent-texto">
                     {m.user.nome.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-auto truncate">

@@ -18,7 +18,7 @@ export default async function ConviteOnboardingPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[440px] flex-col justify-center px-6 py-10">
       <div className="mb-[26px] text-center">
-        <div className="font-script text-[44px] leading-none text-accent">Quase lá</div>
+        <div className="font-script text-[44px] leading-none text-accent-texto">Quase lá</div>
         <p className="mt-2 text-sm text-suave">Convide seu par para dividir o painel</p>
         <p className="mt-1.5 text-xs text-apagado">Passo 2 de 2</p>
       </div>

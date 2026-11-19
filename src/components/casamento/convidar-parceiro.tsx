@@ -25,7 +25,7 @@ function LinkConvite({ token, email, expiraEm }: { token: string; email: string;
               setCopiado(false);
             }
           }}
-          className="flex-none rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-forte"
+          className="flex-none rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-sobre-accent hover:bg-accent-forte"
         >
           {copiado ? "Copiado ✓" : "Copiar"}
         </button>
@@ -56,7 +56,7 @@ export function ConvidarParceiro({ rotuloBotao = "Gerar convite" }: { rotuloBota
           aria-describedby={estado?.erro ? "erro-convite" : undefined}
           className="min-w-0 flex-1 rounded-xl border border-borda bg-superficie px-3 py-2.5 text-sm outline-none focus:border-accent"
         />
-        <button type="submit" disabled={pendente} className="flex-none rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-forte disabled:opacity-60">
+        <button type="submit" disabled={pendente} className="flex-none rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-sobre-accent hover:bg-accent-forte disabled:opacity-60">
           {pendente ? "Gerando…" : rotuloBotao}
         </button>
       </div>

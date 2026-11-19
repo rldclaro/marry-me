@@ -23,7 +23,7 @@ export function ProximosVencimentos({ visao, hoje }: { visao: VisaoGeral; hoje: 
     <Cartao className="min-w-0 px-4 py-[18px] md:flex-[999_1_540px] md:p-6">
       <div className="mb-2 flex items-center justify-between md:mb-1">
         <h2 className="text-[15px] font-bold md:text-base">Próximos vencimentos</h2>
-        <Link href="/vencimentos" className="text-xs font-semibold text-accent hover:text-accent-forte md:text-[13px]">
+        <Link href="/vencimentos" className="text-xs font-semibold text-accent-texto hover:text-texto md:text-[13px]">
           Ver todos
         </Link>
       </div>
@@ -39,7 +39,7 @@ export function ProximosVencimentos({ visao, hoje }: { visao: VisaoGeral; hoje: 
       {itens.length === 0 ? (
         <p className="border-t border-divisor pt-3 text-sm text-suave">
           Nenhuma parcela pendente. {visao.fornecedores === 0 && (
-            <Link href="/contratos/novo" className="font-semibold text-accent">Cadastre um contrato</Link>
+            <Link href="/contratos/novo" className="font-semibold text-accent-texto">Cadastre um contrato</Link>
           )}
         </p>
       ) : (

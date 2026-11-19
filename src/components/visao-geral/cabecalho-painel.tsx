@@ -5,7 +5,7 @@ import { dateParaCivil, formatarDiaMes } from "@/lib/datas";
 
 function IconeCalendario({ tamanho }: { tamanho: number }) {
   return (
-    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-accent">
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-accent-texto">
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" />
     </svg>
@@ -19,7 +19,7 @@ export function CabecalhoPainel({ nomeCasal, dataCasamento }: { nomeCasal: strin
   return (
     <header className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-5">
       <div className="min-w-0">
-        <div className="mb-1 text-[11px] font-semibold tracking-[0.1em] text-accent uppercase md:mb-1.5 md:text-xs">Painel do casamento</div>
+        <div className="mb-1 text-[11px] font-semibold tracking-[0.1em] text-accent-texto uppercase md:mb-1.5 md:text-xs">Painel do casamento</div>
         <h1 className="font-display text-[28px] leading-[1.05] font-semibold tracking-[-0.01em] md:text-[clamp(32px,4vw,44px)]">
           Nosso Casamento
         </h1>
@@ -31,9 +31,9 @@ export function CabecalhoPainel({ nomeCasal, dataCasamento }: { nomeCasal: strin
         <IconeCalendario tamanho={18} />
         <span className="text-sm font-semibold">{civil ? `${formatarDiaMes(civil)} ${civil.slice(0, 4)}` : "Data a definir"}</span>
         {civil ? (
-          <span className="ml-auto text-[13px] font-semibold text-accent">{contagem}</span>
+          <span className="ml-auto text-[13px] font-semibold text-accent-texto">{contagem}</span>
         ) : (
-          <Link href="/configuracoes/casal" className="ml-auto text-[13px] font-semibold text-accent">
+          <Link href="/configuracoes/casal" className="ml-auto text-[13px] font-semibold text-accent-texto">
             defina a data
           </Link>
         )}
@@ -48,9 +48,9 @@ export function CabecalhoPainel({ nomeCasal, dataCasamento }: { nomeCasal: strin
           <div className="text-xs font-semibold tracking-[0.06em] text-suave uppercase">Data do casamento</div>
           <div className="text-lg font-bold tracking-[-0.01em]">{dataCasamento ? formatarDataLonga(dataCasamento) : "A definir"}</div>
           {dataCasamento ? (
-            <div className="text-[13px] font-semibold text-accent">{contagem}</div>
+            <div className="text-[13px] font-semibold text-accent-texto">{contagem}</div>
           ) : (
-            <Link href="/configuracoes/casal" className="text-[13px] font-semibold text-accent hover:text-accent-forte">
+            <Link href="/configuracoes/casal" className="text-[13px] font-semibold text-accent-texto hover:text-texto">
               defina a data →
             </Link>
           )}
