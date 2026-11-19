@@ -1,8 +1,8 @@
 // Splash — lógica pura: estado, progresso real, saída (nunca eterna) e auto-ajuste do monograma.
 import { describe, expect, it } from "vitest";
 import {
-  ETAPAS, MAXIMO_MS, MINIMO_MS, MONOGRAMA, SCRIPT_SPLASH_VISTO, ajustarMonograma, calcularProgresso, estadoDoSplash,
-  larguraEstimadaPorPx, msAteSair, type EtapaCarregamento,
+  ETAPAS, MAXIMO_MS, MINIMO_MS, MONOGRAMA, SCRIPT_SPLASH_INICIO, SCRIPT_SPLASH_PULAR, ajustarMonograma, calcularProgresso,
+  decorridoDesdeASplash, deveMostrarSplash, estadoDoSplash, larguraEstimadaPorPx, msAteSair, type EtapaCarregamento,
 } from "@/lib/splash";
 
 describe("estado da splash", () => {
@@ -37,12 +37,12 @@ describe("progresso real", () => {
 });
 
 describe("quando sair (não bloqueia, nunca eterno)", () => {
-  it("tudo carregado cedo → espera até o mínimo (~1,1 s)", () => {
+  it("tudo carregado cedo → espera até o mínimo (~2,5 s)", () => {
     expect(msAteSair(300, 100)).toBe(MINIMO_MS - 300);
   });
 
   it("tudo carregado depois do mínimo → sai na hora", () => {
-    expect(msAteSair(1800, 100)).toBe(0);
+    expect(msAteSair(MINIMO_MS + 200, 100)).toBe(0);
   });
 
   it("ainda carregando → aguarda no máximo até o teto", () => {
@@ -50,15 +50,43 @@ describe("quando sair (não bloqueia, nunca eterno)", () => {
     expect(msAteSair(MAXIMO_MS + 500, 15)).toBe(0);
   });
 
-  it("mínimo entre 1 e 1,5 s; teto finito", () => {
-    expect(MINIMO_MS).toBeGreaterThanOrEqual(1000);
-    expect(MINIMO_MS).toBeLessThanOrEqual(1500);
-    expect(MAXIMO_MS).toBeLessThanOrEqual(5000);
+  it("mínimo ~2,5 s; teto finito e maior que o mínimo (a trava CSS de 6 s cobre os dois)", () => {
+    expect(MINIMO_MS).toBe(2500);
+    expect(MAXIMO_MS).toBeGreaterThan(MINIMO_MS);
+    expect(MAXIMO_MS).toBeLessThan(6000);
+  });
+});
+
+describe("quando mostrar (igual no celular e no desktop)", () => {
+  it.each([
+    ["navigate", true], // link, URL digitada, ícone na tela inicial do celular
+    ["prerender", true],
+    [undefined, true], // navegador sem Navigation Timing: mostra
+    ["reload", false], // F5
+    ["back_forward", false], // voltar/avançar
+  ] as const)("navegação %s → mostra? %s", (tipo, esperado) => {
+    expect(deveMostrarSplash(tipo)).toBe(esperado);
   });
 
-  it("script de 'já vista' é mínimo e tolera navegador sem sessionStorage", () => {
-    expect(SCRIPT_SPLASH_VISTO).toMatch(/^try\{.*\}catch\(e\)\{\}$/);
-    expect(SCRIPT_SPLASH_VISTO).toContain("mm-splash-visto");
+  it("não depende de sessionStorage nem do aparelho (nada de userAgent/largura de tela)", () => {
+    expect(SCRIPT_SPLASH_PULAR).not.toMatch(/sessionStorage|localStorage|userAgent|innerWidth|matchMedia/);
+    expect(SCRIPT_SPLASH_PULAR).toMatch(/^try\{.*\}catch\(e\)\{\}$/);
+    expect(SCRIPT_SPLASH_PULAR).toContain('"reload"');
+    expect(SCRIPT_SPLASH_PULAR).toContain('"back_forward"');
+  });
+
+  it("o tempo conta a partir de quando a splash APARECEU (servidor lento não come o tempo de exibição)", () => {
+    // Splash pintou aos 3.000 ms (servidor demorou); hidratou aos 3.400 ms → decorreram só 400 ms
+    expect(decorridoDesdeASplash(3400, 3000)).toBe(400);
+    expect(msAteSair(decorridoDesdeASplash(3400, 3000), 100)).toBe(MINIMO_MS - 400);
+    // Sem o marcador, cai no tempo desde o início da navegação (comportamento seguro)
+    expect(decorridoDesdeASplash(3400, undefined)).toBe(3400);
+    expect(decorridoDesdeASplash(3400, Number.NaN)).toBe(3400);
+    expect(decorridoDesdeASplash(3400, 5000)).toBe(3400); // marcador inválido (no futuro)
+  });
+
+  it("marcador de início é uma única atribuição", () => {
+    expect(SCRIPT_SPLASH_INICIO).toBe("window.__mmSplashInicio=performance.now()");
   });
 });
 

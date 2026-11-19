@@ -66,8 +66,8 @@ body {
 .mm-splash[data-fase="saindo"] { opacity: 0; transform: scale(1.02); pointer-events: none; }
 .mm-subir { animation: mm-subir 0.9s ease-out both; }
 .mm-barra { transition: width 0.45s ease-out; }
-/* Já vista nesta sessão (marcado por um script antes da pintura): não aparece de novo no F5. */
-html[data-splash-visto] .mm-splash { display: none; }
+/* F5 ou voltar/avançar (marcado por um script antes da pintura): a splash não aparece. */
+html[data-splash-pular] .mm-splash { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .mm-splash, .mm-barra { transition: none; }
   .mm-splash[data-fase="saindo"] { transform: none; }

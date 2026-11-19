@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Fraunces, Great_Vibes, Inter } from "next/font/google";
 import { obterEstadoSplash } from "@/server/splash";
-import { SCRIPT_SPLASH_VISTO } from "@/lib/splash";
+import { SCRIPT_SPLASH_INICIO, SCRIPT_SPLASH_PULAR } from "@/lib/splash";
 import { Splash } from "@/components/splash/splash";
 import "./globals.css";
 
@@ -32,10 +32,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_VISTO }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_PULAR }} />
       </head>
       <body className="font-sans antialiased">
         <Splash estado={estadoSplash} />
+        {/* Marca o instante em que a splash apareceu (base do tempo mínimo e do teto). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_INICIO }} />
         {/* Suspense: a splash é enviada e pintada já; o resto da página chega em seguida (streaming). */}
         <Suspense fallback={null}>{children}</Suspense>
       </body>

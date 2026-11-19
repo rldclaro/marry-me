@@ -3,13 +3,20 @@
 //
 // - Dois estados: só a marca (cadastro incompleto) ou monograma com os primeiros nomes do casal.
 // - Barra REAL: avança conforme marcos de carregamento que de fato acontecem (ver src/lib/splash.ts).
-// - Sai quando tudo carregou e passou o tempo mínimo (~1,1 s); teto de 4 s; e, sem JS, a trava
-//   em CSS (.mm-splash) esconde sozinha. Aparece uma vez por sessão do navegador.
+// - Sai quando tudo carregou e passou o tempo mínimo (~2,5 s desde que apareceu); teto de 4 s; e,
+//   sem JS, a trava em CSS (.mm-splash) esconde sozinha. Aparece sempre que o app é aberto
+//   (celular e desktop iguais); não repete em F5 nem em voltar/avançar.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  CHAVE_SESSAO, MAXIMO_MS, MINIMO_MS, MONOGRAMA, ajustarMonograma, calcularProgresso, larguraEstimadaPorPx, msAteSair,
-  type EstadoSplash, type EtapaCarregamento,
+  ATRIBUTO_PULAR, MAXIMO_MS, MINIMO_MS, MONOGRAMA, ajustarMonograma, calcularProgresso, decorridoDesdeASplash,
+  larguraEstimadaPorPx, msAteSair, type EstadoSplash, type EtapaCarregamento,
 } from "@/lib/splash";
+
+declare global {
+  interface Window {
+    __mmSplashInicio?: number;
+  }
+}
 
 const DURACAO_SAIDA_MS = 500;
 
@@ -115,9 +122,9 @@ export function Splash({ estado }: { estado: EstadoSplash }) {
   const [etapas, setEtapas] = useState<ReadonlySet<EtapaCarregamento>>(() => new Set(["html"]));
   const progresso = calcularProgresso(etapas);
 
-  // Já vista nesta sessão → some antes de qualquer coisa (o CSS já a escondeu na pintura).
+  // F5 / voltar-avançar → não mostra (o CSS já a escondeu na pintura; aqui só desmonta).
   useLayoutEffectSeguro(() => {
-    if (document.documentElement.hasAttribute("data-splash-visto")) setFase("oculto");
+    if (document.documentElement.hasAttribute(ATRIBUTO_PULAR)) setFase("oculto");
   }, []);
 
   // Marcos reais de carregamento.
@@ -144,16 +151,11 @@ export function Splash({ estado }: { estado: EstadoSplash }) {
   }, []);
 
   // Decide quando sair: completo + tempo mínimo, ou o teto (nunca eterno).
+  // Tempos contados desde que a splash APARECEU (marcador gravado logo após o HTML dela).
   useEffect(() => {
     if (fase !== "visivel") return;
-    const t = setTimeout(() => {
-      setFase("saindo");
-      try {
-        sessionStorage.setItem(CHAVE_SESSAO, "1");
-      } catch {
-        /* navegação privada sem storage: tudo bem */
-      }
-    }, msAteSair(performance.now(), progresso, MINIMO_MS, MAXIMO_MS));
+    const decorrido = decorridoDesdeASplash(performance.now(), window.__mmSplashInicio);
+    const t = setTimeout(() => setFase("saindo"), msAteSair(decorrido, progresso, MINIMO_MS, MAXIMO_MS));
     return () => clearTimeout(t);
   }, [fase, progresso]);
 

@@ -42,3 +42,17 @@ src/app/globals.css                  cores vinho/dourado/creme, animações, tra
 - **splash.test.ts** (unit): estado (primeiro nome; incompleto → marca); progresso (pesos = 100; só completa com todas; sem `load` não completa; repetição não conta 2×); saída (espera o mínimo; sai na hora se já passou; teto; limites do spec); script tolera ausência de storage; **auto-ajuste** (mantém 58px para nomes curtos; nome 2 no meio do 1; longos encolhem; nome 2 longo também conta; **propriedade: 1.600 combinações nome×nome×largura sem estourar**; piso; altura acompanha).
 - **splash-render.test.tsx** (unit, SSR real): HTML do monograma, marca, slogan, barra em 15%, alianças, classe de segurança; estado só-marca sem monograma; **nomes escapados (sem injeção)**; nomes longos já saem do servidor com fonte menor.
 - **splash.db.test.ts** (Neon, rollback): sem sessão/sem casamento → marca; com casal → primeiros nomes do **próprio** casamento.
+
+## Ajuste pós-validação (a pedido do casal)
+
+**1. Tempo mínimo maior:** `MINIMO_MS` passou de ~1,1 s para **2,5 s**. Teto (4 s), trava CSS (6 s) e barra real inalterados.
+
+**2. Splash não aparecia no celular — causas e correção:**
+
+- Investigação: o servidor entrega **o mesmo HTML** para celular e desktop (comparado com user-agent de iPhone e de desktop) e a splash não tem nenhuma lógica por aparelho (sem userAgent, largura de tela ou `md:hidden`). Ou seja, não era layout — era comportamento.
+- **Causa 1 — "uma vez por aba" (sessionStorage):** no celular a aba fica aberta por dias; reabrir o navegador ou trocar de app não cria aba nova. Depois da 1ª vez, a splash praticamente nunca reaparecia.
+  → **Nova regra:** aparece sempre que o app é **aberto** (link, URL, ícone na tela inicial — navegação `navigate`) e **não** repete em F5 (`reload`) nem em voltar/avançar (`back_forward`). Igual em celular e desktop; sem sessionStorage.
+- **Causa 2 — tempo contado desde o início da navegação:** se o servidor demorava (ex.: banco do Neon "acordando"), esse tempo era descontado; ao hidratar, a splash podia sumir quase na hora — pior no celular (rede/CPU mais lentas).
+  → **Correção:** um marcador (`window.__mmSplashInicio`) gravado logo após o HTML da splash; mínimo e teto contam **a partir de quando ela apareceu**.
+
+Novos testes: regra por tipo de navegação (5 casos), script sem storage/sem detecção de aparelho, tempo contado desde o aparecimento (incluindo marcador ausente/inválido), mínimo = 2,5 s e teto > mínimo.

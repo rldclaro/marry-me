@@ -28,16 +28,33 @@ export function calcularProgresso(concluidas: Iterable<EtapaCarregamento>): numb
   return Math.min(100, total);
 }
 
-// ── Uma vez por sessão do navegador ─────────────────────────────────────────────────────
-export const CHAVE_SESSAO = "mm-splash-visto";
+// ── Quando mostrar: sempre que o app é ABERTO; não repete em F5 nem em voltar/avançar ──────
+// (Antes era "uma vez por aba" via sessionStorage — no celular a aba vive dias, então a splash
+//  praticamente nunca reaparecia. A regra por tipo de navegação é igual no celular e no desktop.)
+export type TipoNavegacao = "navigate" | "reload" | "back_forward" | "prerender" | string | undefined;
 
-/** Script mínimo que roda ANTES da pintura: se já vimos a splash nesta sessão, marca o <html>
- *  e o CSS a esconde (evita "piscar" a splash num F5). */
-export const SCRIPT_SPLASH_VISTO = `try{if(sessionStorage.getItem(${JSON.stringify(CHAVE_SESSAO)}))document.documentElement.setAttribute("data-splash-visto","")}catch(e){}`;
+export function deveMostrarSplash(tipo: TipoNavegacao): boolean {
+  return tipo !== "reload" && tipo !== "back_forward";
+}
+
+export const ATRIBUTO_PULAR = "data-splash-pular";
+
+/** Roda no <head>, ANTES da pintura: em F5/voltar marca o <html> e o CSS esconde a splash (sem piscar). */
+export const SCRIPT_SPLASH_PULAR = `try{var n=performance.getEntriesByType("navigation")[0];if(n&&(n.type==="reload"||n.type==="back_forward"))document.documentElement.setAttribute(${JSON.stringify(ATRIBUTO_PULAR)},"")}catch(e){}`;
+
+/** Roda logo DEPOIS do HTML da splash: marca o instante em que ela apareceu na tela.
+ *  Os tempos (mínimo/teto) contam a partir daqui — não do início da navegação —, então um servidor
+ *  lento (ex.: banco "acordando") não "come" o tempo de exibição. */
+export const SCRIPT_SPLASH_INICIO = `window.__mmSplashInicio=performance.now()`;
+
+/** Tempo decorrido desde que a splash apareceu (ou desde o início, se o marcador não existir). */
+export function decorridoDesdeASplash(agora: number, inicio: number | undefined): number {
+  return typeof inicio === "number" && Number.isFinite(inicio) && inicio <= agora ? agora - inicio : agora;
+}
 
 // ── Quando sair ───────────────────────────────────────────────────────────────────────────
-/** Tempo mínimo na tela (desde o início da navegação) — o spec pede ~1 a 1,5 s. */
-export const MINIMO_MS = 1100;
+/** Tempo mínimo na tela, desde que a splash APARECEU (~2,5 s, a pedido do casal). */
+export const MINIMO_MS = 2500;
 /** Teto: mesmo que algo não carregue, a splash sai. Nunca loader eterno. */
 export const MAXIMO_MS = 4000;
 
