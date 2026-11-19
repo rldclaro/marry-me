@@ -5,6 +5,7 @@ import type { CasamentoAtual } from "@/server/tenant";
 import * as dadosCasamento from "@/server/dados/casamento";
 import * as dadosContratos from "@/server/dados/contratos";
 import * as escritaContratos from "@/server/dados/contratos-escrita";
+import * as dadosConvites from "@/server/dados/convites";
 import type { DadosContrato } from "@/lib/contratos/formulario";
 import { dbGravador } from "./_fakes";
 
@@ -54,6 +55,11 @@ const casos: Array<[string, (db: any) => Promise<unknown>, Record<string, unknow
   ["atualizarContrato", (db) => escritaContratos.atualizarContrato(db, ctx, "CONTRATO_X", dados), { "contrato.findFirst": contratoExistente }],
   ["removerContrato", (db) => escritaContratos.removerContrato(db, ctx, "CONTRATO_X")],
   ["marcarParcela", (db) => escritaContratos.marcarParcela(db, ctx, "PARCELA_X", true)],
+  ["atualizarCasamento", (db) => dadosCasamento.atualizarCasamento(db, ctx, { nomeNoivo1: "A", nomeNoivo2: "B", dataCasamento: null, orcamentoPlanejado: null })],
+  ["definirTema", (db) => dadosCasamento.definirTema(db, ctx, "AZUL")],
+  ["obterConvitePendente", (db) => dadosConvites.obterConvitePendente(db, ctx)],
+  ["criarConvite", (db) => dadosConvites.criarConvite(db, ctx, "parceiro@x.com")],
+  ["cancelarConvite", (db) => dadosConvites.cancelarConvite(db, ctx, "CONVITE_X")],
 ];
 
 describe("camada de dados — escopo por casamentoId", () => {
@@ -90,7 +96,7 @@ describe("camada de dados — escopo por casamentoId", () => {
   });
 
   it("todas as funções exportadas da camada de dados estão cobertas por este teste", () => {
-    const exportadas = [dadosCasamento, dadosContratos, escritaContratos]
+    const exportadas = [dadosCasamento, dadosContratos, escritaContratos, dadosConvites]
       .flatMap((m) => Object.entries(m).filter(([, v]) => typeof v === "function").map(([k]) => k))
       .sort();
     const cobertas = [...new Set(casos.map(([n]) => n.split(" ")[0]))].sort();

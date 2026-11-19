@@ -4,6 +4,7 @@ import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { prisma } from "@/server/db";
 import { cadastrarUsuario } from "@/server/auth/cadastrar";
+import { destinoSeguro } from "@/lib/redirecionamento";
 
 export type EstadoForm = {
   erro?: string;
@@ -16,10 +17,10 @@ function texto(fd: FormData, campo: string): string {
   return typeof v === "string" ? v : "";
 }
 
-async function entrarComCredenciais(email: string, senha: string): Promise<EstadoForm> {
+async function entrarComCredenciais(email: string, senha: string, destino: string): Promise<EstadoForm> {
   try {
     // Em caso de sucesso, signIn lança um "redirect" do Next — por isso relançamos tudo que não for AuthError.
-    await signIn("credentials", { email, senha, redirectTo: "/" });
+    await signIn("credentials", { email, senha, redirectTo: destino });
     return undefined;
   } catch (e) {
     if (e instanceof AuthError) return { erro: "E-mail ou senha inválidos.", valores: { email } };
@@ -28,7 +29,7 @@ async function entrarComCredenciais(email: string, senha: string): Promise<Estad
 }
 
 export async function entrar(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
-  return entrarComCredenciais(texto(fd, "email"), texto(fd, "senha"));
+  return entrarComCredenciais(texto(fd, "email"), texto(fd, "senha"), destinoSeguro(texto(fd, "de")));
 }
 
 export async function cadastrar(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
@@ -40,7 +41,7 @@ export async function cadastrar(_prev: EstadoForm, fd: FormData): Promise<Estado
   };
   const r = await cadastrarUsuario(prisma, entrada);
   if (!r.ok) return { erros: r.erros, valores: { nome: entrada.nome, email: entrada.email } };
-  return entrarComCredenciais(r.usuario.email, entrada.senha);
+  return entrarComCredenciais(r.usuario.email, entrada.senha, destinoSeguro(texto(fd, "de")));
 }
 
 export async function sair() {

@@ -31,13 +31,23 @@ enum Categoria {
   OUTROS
 }
 
+/// Cor de destaque (accent) do casal — presets do mockup configuracoes.html.
+enum Tema {
+  ROSE
+  AZUL
+  VERDE
+  DOURADO
+}
+
 model User {
-  id          String       @id @default(cuid())
-  nome        String
-  email       String       @unique
-  senhaHash   String
-  createdAt   DateTime     @default(now())
-  memberships Membership[]
+  id              String       @id @default(cuid())
+  nome            String
+  email           String       @unique
+  senhaHash       String
+  createdAt       DateTime     @default(now())
+  memberships     Membership[]
+  convitesCriados Convite[]    @relation("ConvitesCriados")
+  convitesAceitos Convite[]    @relation("ConvitesAceitos")
 }
 
 /// Tenant: dono de todos os dados do casamento.
@@ -47,9 +57,33 @@ model Casamento {
   nomeNoivo2         String
   dataCasamento      DateTime?    @db.Date
   orcamentoPlanejado Decimal?     @db.Decimal(12, 2)
+  tema               Tema         @default(ROSE)
   createdAt          DateTime     @default(now())
   memberships        Membership[]
   contratos          Contrato[]
+  convites           Convite[]
+}
+
+/// Convite para o parceiro entrar no casamento (spec §4).
+/// O token NUNCA é guardado: só o hash SHA-256 dele. O casamento vem sempre daqui, nunca do pedido.
+model Convite {
+  id          String    @id @default(cuid())
+  casamentoId String
+  /// E-mail (normalizado) de quem pode aceitar.
+  email       String
+  tokenHash   String    @unique
+  criadoPorId String
+  expiraEm    DateTime
+  aceitoEm    DateTime?
+  aceitoPorId String?
+  canceladoEm DateTime?
+  createdAt   DateTime  @default(now())
+  casamento   Casamento @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
+  criadoPor   User      @relation("ConvitesCriados", fields: [criadoPorId], references: [id], onDelete: Cascade)
+  aceitoPor   User?     @relation("ConvitesAceitos", fields: [aceitoPorId], references: [id], onDelete: SetNull)
+
+  @@index([casamentoId])
+  @@index([email])
 }
 
 model Membership {

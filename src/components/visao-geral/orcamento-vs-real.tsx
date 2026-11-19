@@ -16,7 +16,7 @@ export function OrcamentoVsReal({ orcamento }: { orcamento: Dados | null }) {
           </p>
         </div>
         <Link
-          href="/configuracoes"
+          href="/configuracoes/casal"
           className="self-start rounded-[10px] border border-accent/50 px-4 py-2 text-sm font-semibold whitespace-nowrap text-accent-forte hover:bg-accent-suave md:self-auto"
         >
           Defina seu orçamento

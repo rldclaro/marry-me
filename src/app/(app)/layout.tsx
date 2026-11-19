@@ -7,6 +7,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { TopoMobile } from "@/components/shell/topo-mobile";
 import { AbasMobile } from "@/components/shell/abas-mobile";
 import type { CasalShell } from "@/components/shell/tipos";
+import { variaveisDoTema } from "@/lib/temas";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { ctx } = await exigirContextoDaPagina();
@@ -22,7 +23,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   };
 
   return (
-    <div className="flex min-h-screen">
+    // Tema do casal: sobrescreve as variáveis de accent para todo o app logado.
+    <div className="flex min-h-screen" style={variaveisDoTema(casamento?.tema) as React.CSSProperties}>
       <Sidebar casal={casal} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopoMobile casal={casal} />

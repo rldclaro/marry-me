@@ -26,9 +26,9 @@ const migrationSql = readdirSync(migrationsDir, { withFileTypes: true })
   .join("\n");
 
 describe("schema — escopo da Fase 1", () => {
-  it("tem exatamente os models da Fase 1", () => {
+  it("tem exatamente os models da Fase 1 (+ Convite, Etapa 6)", () => {
     expect(models.map((m) => m.name).sort()).toEqual(
-      ["Casamento", "Contrato", "Membership", "Parcela", "User"].sort(),
+      ["Casamento", "Contrato", "Convite", "Membership", "Parcela", "User"].sort(),
     );
   });
 
@@ -91,9 +91,27 @@ describe("schema — tenant-aware (Casamento é o dono)", () => {
     expect(campo("Parcela", "contrato").relationFromFields).toEqual(["contratoId"]);
   });
 
-  it("dados do casamento não se ligam direto ao User", () => {
+  it("dados do casamento não se ligam direto ao User (só Membership e a autoria de convites)", () => {
     const userRelacoes = model("User").fields.filter((f) => f.kind === "object").map((f) => f.type);
-    expect(userRelacoes).toEqual(["Membership"]);
+    expect([...new Set(userRelacoes)].sort()).toEqual(["Convite", "Membership"]);
+    expect(userRelacoes).not.toContain("Contrato");
+    expect(userRelacoes).not.toContain("Parcela");
+  });
+
+  it("Convite: pertence a um Casamento, guarda só o HASH do token (único)", () => {
+    expect(campo("Convite", "casamento").relationFromFields).toEqual(["casamentoId"]);
+    expect(campo("Convite", "tokenHash").isUnique).toBe(true);
+    expect(model("Convite").fields.map((f) => f.name)).not.toContain("token");
+    expect(migrationSql).toContain(`CREATE INDEX "Convite_casamentoId_idx"`);
+  });
+
+  it("Casamento.tema: enum Tema com padrão ROSE", () => {
+    expect(enums.find((e) => e.name === "Tema")?.values.map((v) => v.name)).toEqual(["ROSE", "AZUL", "VERDE", "DOURADO"]);
+    expect(campo("Casamento", "tema").default).toBe("ROSE");
+  });
+
+  it("nenhuma migração contém comando destrutivo (DROP/TRUNCATE/DELETE FROM)", () => {
+    expect(migrationSql).not.toMatch(/\bDROP\b|\bTRUNCATE\b|DELETE\s+FROM/i);
   });
 
   it("Membership é único por (userId, casamentoId)", () => {

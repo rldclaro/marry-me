@@ -33,7 +33,7 @@ export function CabecalhoPainel({ nomeCasal, dataCasamento }: { nomeCasal: strin
         {civil ? (
           <span className="ml-auto text-[13px] font-semibold text-accent">{contagem}</span>
         ) : (
-          <Link href="/configuracoes" className="ml-auto text-[13px] font-semibold text-accent">
+          <Link href="/configuracoes/casal" className="ml-auto text-[13px] font-semibold text-accent">
             defina a data
           </Link>
         )}
@@ -50,7 +50,7 @@ export function CabecalhoPainel({ nomeCasal, dataCasamento }: { nomeCasal: strin
           {dataCasamento ? (
             <div className="text-[13px] font-semibold text-accent">{contagem}</div>
           ) : (
-            <Link href="/configuracoes" className="text-[13px] font-semibold text-accent hover:text-accent-forte">
+            <Link href="/configuracoes/casal" className="text-[13px] font-semibold text-accent hover:text-accent-forte">
               defina a data →
             </Link>
           )}

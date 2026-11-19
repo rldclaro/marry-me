@@ -5,10 +5,11 @@ import Link from "next/link";
 import { entrar } from "../actions";
 import { Campo } from "../campo";
 
-export function FormLogin() {
+export function FormLogin({ destino }: { destino: string }) {
   const [estado, acao, pendente] = useActionState(entrar, undefined);
   return (
     <form action={acao} className="flex flex-col gap-4">
+      <input type="hidden" name="de" value={destino} />
       <Campo nome="email" rotulo="E-mail" tipo="email" autoComplete="email" valorInicial={estado?.valores?.email} />
       <Campo nome="senha" rotulo="Senha" tipo="password" autoComplete="current-password" />
       {estado?.erro && (
@@ -20,7 +21,7 @@ export function FormLogin() {
         {pendente ? "Entrando…" : "Entrar"}
       </button>
       <p className="text-center text-sm">
-        Ainda não tem conta? <Link href="/cadastro" className="underline">Cadastre-se</Link>
+        Ainda não tem conta? <Link href={destino === "/" ? "/cadastro" : `/cadastro?de=${encodeURIComponent(destino)}`} className="underline">Cadastre-se</Link>
       </p>
     </form>
   );
