@@ -1,9 +1,10 @@
-// Testes do schema Prisma (Fase 1) — sem banco.
+// Testes do schema Prisma (Fase 1 + Checklist da Fase 2) — sem banco.
 // Usa o DMMF (modelo de dados que o Prisma gera) + o SQL da migração inicial.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
+import { FASES } from "@/lib/checklist/fases";
 
 const models = Prisma.dmmf.datamodel.models;
 const enums = Prisma.dmmf.datamodel.enums;
@@ -25,17 +26,17 @@ const migrationSql = readdirSync(migrationsDir, { withFileTypes: true })
   .map((d) => readFileSync(join(migrationsDir, d.name, "migration.sql"), "utf8"))
   .join("\n");
 
-describe("schema — escopo da Fase 1", () => {
-  it("tem exatamente os models da Fase 1 (+ Convite, Etapa 6)", () => {
+describe("schema — escopo (Fase 1 + Checklist)", () => {
+  it("tem exatamente os models da Fase 1 (+ Convite, Etapa 6; + Tarefa, Etapa 9)", () => {
     expect(models.map((m) => m.name).sort()).toEqual(
-      ["Casamento", "Contrato", "Convite", "Membership", "Parcela", "User"].sort(),
+      ["Casamento", "Contrato", "Convite", "Membership", "Parcela", "Tarefa", "User"].sort(),
     );
   });
 
-  it("NÃO contém entidades da Fase 2", () => {
+  it("NÃO contém as entidades da Etapa 10 (Necessidades/Inclusos)", () => {
     const nomes = models.map((m) => m.name);
-    for (const fase2 of ["Tarefa", "Necessidade", "ItemIncluso"]) expect(nomes).not.toContain(fase2);
-    expect(migrationSql).not.toMatch(/"Tarefa"|"Necessidade"|"ItemIncluso"/);
+    for (const fase2 of ["Necessidade", "ItemIncluso"]) expect(nomes).not.toContain(fase2);
+    expect(migrationSql).not.toMatch(/"Necessidade"|"ItemIncluso"/);
   });
 });
 
@@ -112,6 +113,32 @@ describe("schema — tenant-aware (Casamento é o dono)", () => {
 
   it("nenhuma migração contém comando destrutivo (DROP/TRUNCATE/DELETE FROM)", () => {
     expect(migrationSql).not.toMatch(/\bDROP\b|\bTRUNCATE\b|DELETE\s+FROM/i);
+  });
+
+  it("Tarefa (Etapa 9): pertence a um Casamento, com índice por casamentoId e cascata", () => {
+    expect(campo("Tarefa", "casamentoId").isRequired).toBe(true);
+    expect(campo("Tarefa", "casamento").relationFromFields).toEqual(["casamentoId"]);
+    expect(campo("Tarefa", "concluida").default).toBe(false);
+    expect(campo("Tarefa", "ordem").type).toBe("Int");
+    expect(model("Tarefa").fields.filter((f) => f.kind !== "object").map((f) => f.name).sort()).toEqual(
+      ["casamentoId", "concluida", "fase", "id", "ordem", "titulo"].sort(),
+    );
+    expect(migrationSql).toContain(`CREATE INDEX "Tarefa_casamentoId_idx" ON "Tarefa"("casamentoId")`);
+    expect(migrationSql).toMatch(/"Tarefa_casamentoId_fkey".*ON DELETE CASCADE/);
+  });
+
+  it("enum FaseChecklist = as 8 fases, de 12 meses até a semana, igual a src/lib/checklist/fases.ts", () => {
+    const fase = enums.find((e) => e.name === "FaseChecklist");
+    expect(fase?.values.map((v) => v.name)).toEqual([...FASES]);
+    expect([...FASES]).toEqual([
+      "DOZE_MESES", "DEZ_MESES", "OITO_MESES", "SEIS_MESES", "QUATRO_MESES", "DOIS_MESES", "UM_MES", "NA_SEMANA",
+    ]);
+  });
+
+  it("migração do checklist é ADITIVA (só cria; não altera nem apaga tabelas existentes)", () => {
+    const sql = readFileSync(join(migrationsDir, "20261119180000_checklist", "migration.sql"), "utf8");
+    expect(sql).not.toMatch(/\bDROP\b|\bTRUNCATE\b|DELETE\s+FROM|^\s*UPDATE\b|ALTER TABLE "(?!Tarefa")/im);
+    expect(sql).toContain(`CREATE TABLE "Tarefa"`);
   });
 
   it("Membership é único por (userId, casamentoId)", () => {

@@ -6,6 +6,7 @@ import * as dadosCasamento from "@/server/dados/casamento";
 import * as dadosContratos from "@/server/dados/contratos";
 import * as escritaContratos from "@/server/dados/contratos-escrita";
 import * as dadosConvites from "@/server/dados/convites";
+import * as dadosTarefas from "@/server/dados/tarefas";
 import type { DadosContrato } from "@/lib/contratos/formulario";
 import { dbGravador } from "./_fakes";
 
@@ -60,6 +61,12 @@ const casos: Array<[string, (db: any) => Promise<unknown>, Record<string, unknow
   ["obterConvitePendente", (db) => dadosConvites.obterConvitePendente(db, ctx)],
   ["criarConvite", (db) => dadosConvites.criarConvite(db, ctx, "parceiro@x.com")],
   ["cancelarConvite", (db) => dadosConvites.cancelarConvite(db, ctx, "CONVITE_X")],
+  ["listarTarefas", (db) => dadosTarefas.listarTarefas(db, ctx)],
+  ["criarTarefa", (db) => dadosTarefas.criarTarefa(db, ctx, { titulo: "Bolo", fase: "SEIS_MESES" })],
+  // mudando de fase → também consulta a próxima ordem na fase nova
+  ["atualizarTarefa", (db) => dadosTarefas.atualizarTarefa(db, ctx, "TAREFA_X", { titulo: "Bolo", fase: "UM_MES" }), { "tarefa.findFirst": { fase: "SEIS_MESES" } }],
+  ["marcarTarefa", (db) => dadosTarefas.marcarTarefa(db, ctx, "TAREFA_X", true)],
+  ["removerTarefa", (db) => dadosTarefas.removerTarefa(db, ctx, "TAREFA_X")],
 ];
 
 describe("camada de dados — escopo por casamentoId", () => {
@@ -96,11 +103,53 @@ describe("camada de dados — escopo por casamentoId", () => {
   });
 
   it("todas as funções exportadas da camada de dados estão cobertas por este teste", () => {
-    const exportadas = [dadosCasamento, dadosContratos, escritaContratos, dadosConvites]
+    const exportadas = [dadosCasamento, dadosContratos, escritaContratos, dadosConvites, dadosTarefas]
       .flatMap((m) => Object.entries(m).filter(([, v]) => typeof v === "function").map(([k]) => k))
       .sort();
     const cobertas = [...new Set(casos.map(([n]) => n.split(" ")[0]))].sort();
     expect(cobertas).toEqual(exportadas);
+  });
+});
+
+describe("tarefas — escritas por id usam id E casamento", () => {
+  it("atualizar/marcar/remover: where = { id, casamentoId }", async () => {
+    const { db, chamadas } = dbGravador({ "tarefa.findFirst": { fase: "SEIS_MESES" } });
+    await dadosTarefas.atualizarTarefa(db, ctx, "T1", { titulo: "Bolo", fase: "SEIS_MESES" });
+    await dadosTarefas.marcarTarefa(db, ctx, "T1", true);
+    await dadosTarefas.removerTarefa(db, ctx, "T1");
+    expect(chamadas.map((c) => [`${c.model}.${c.metodo}`, c.args.where])).toEqual([
+      ["tarefa.findFirst", { id: "T1", casamentoId: "CASAMENTO_A" }],
+      ["tarefa.updateMany", { id: "T1", casamentoId: "CASAMENTO_A" }],
+      ["tarefa.updateMany", { id: "T1", casamentoId: "CASAMENTO_A" }],
+      ["tarefa.deleteMany", { id: "T1", casamentoId: "CASAMENTO_A" }],
+    ]);
+  });
+
+  it("tarefa de outro casamento (nada casa) → false, sem alterar nada", async () => {
+    const { db, chamadas } = dbGravador({ "tarefa.findFirst": null, "tarefa.updateMany": { count: 0 }, "tarefa.deleteMany": { count: 0 } });
+    expect(await dadosTarefas.atualizarTarefa(db, ctx, "T_B", { titulo: "x", fase: "UM_MES" })).toBe(false);
+    expect(chamadas.map((c) => c.metodo)).toEqual(["findFirst"]);
+    expect(await dadosTarefas.marcarTarefa(db, ctx, "T_B", true)).toBe(false);
+    expect(await dadosTarefas.removerTarefa(db, ctx, "T_B")).toBe(false);
+  });
+
+  it("criar: vai para o fim da fase (max(ordem) + 1; fase vazia → 0)", async () => {
+    const cheio = dbGravador({ "tarefa.aggregate": { _max: { ordem: 4 } } });
+    await dadosTarefas.criarTarefa(cheio.db, ctx, { titulo: "Bolo", fase: "SEIS_MESES" });
+    expect(cheio.chamadas[1].args.data).toEqual({ casamentoId: "CASAMENTO_A", fase: "SEIS_MESES", titulo: "Bolo", ordem: 5 });
+    const vazio = dbGravador({ "tarefa.aggregate": { _max: { ordem: null } } });
+    await dadosTarefas.criarTarefa(vazio.db, ctx, { titulo: "Bolo", fase: "SEIS_MESES" });
+    expect(vazio.chamadas[1].args.data.ordem).toBe(0);
+  });
+
+  it("editar sem mudar de fase mantém a posição; mudando, vai para o fim da fase nova", async () => {
+    const mesma = dbGravador({ "tarefa.findFirst": { fase: "SEIS_MESES" } });
+    await dadosTarefas.atualizarTarefa(mesma.db, ctx, "T1", { titulo: "Novo", fase: "SEIS_MESES" });
+    expect(mesma.chamadas.at(-1)!.args.data).toEqual({ titulo: "Novo", fase: "SEIS_MESES" });
+    const outra = dbGravador({ "tarefa.findFirst": { fase: "SEIS_MESES" }, "tarefa.aggregate": { _max: { ordem: 2 } } });
+    await dadosTarefas.atualizarTarefa(outra.db, ctx, "T1", { titulo: "Novo", fase: "UM_MES" });
+    expect(outra.chamadas[1].args.where).toEqual({ casamentoId: "CASAMENTO_A", fase: "UM_MES" });
+    expect(outra.chamadas.at(-1)!.args.data).toEqual({ titulo: "Novo", fase: "UM_MES", ordem: 3 });
   });
 });
 

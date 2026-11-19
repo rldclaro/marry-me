@@ -1,6 +1,6 @@
-// Marry Me — schema Prisma (Fase 1)
+// Marry Me — schema Prisma (Fase 1 + Checklist da Fase 2)
 // Spec: docs/00-spec.md, seção 3.
-// Regras: Casamento é o tenant; dinheiro sempre Decimal(12,2); nada da Fase 2 aqui.
+// Regras: Casamento é o tenant; dinheiro sempre Decimal(12,2).
 
 generator client {
   provider = "prisma-client-js"
@@ -29,6 +29,18 @@ enum Categoria {
   CONVITES
   CELEBRANTE
   OUTROS
+}
+
+/// Fases do checklist, da mais distante para a mais próxima do casamento (Etapa 9).
+enum FaseChecklist {
+  DOZE_MESES
+  DEZ_MESES
+  OITO_MESES
+  SEIS_MESES
+  QUATRO_MESES
+  DOIS_MESES
+  UM_MES
+  NA_SEMANA
 }
 
 /// Cor de destaque (accent) do casal — presets do mockup configuracoes.html.
@@ -62,6 +74,7 @@ model Casamento {
   memberships        Membership[]
   contratos          Contrato[]
   convites           Convite[]
+  tarefas            Tarefa[]
 }
 
 /// Convite para o parceiro entrar no casamento (spec §4).
@@ -125,4 +138,18 @@ model Parcela {
   contrato      Contrato  @relation(fields: [contratoId], references: [id], onDelete: Cascade)
 
   @@index([contratoId])
+}
+
+/// Tarefa do checklist (Fase 2, Etapa 9). Pertence ao Casamento, como todo dado do casal.
+model Tarefa {
+  id          String        @id @default(cuid())
+  casamentoId String
+  fase        FaseChecklist
+  titulo      String
+  concluida   Boolean       @default(false)
+  /// Posição dentro da fase (0, 1, 2…).
+  ordem       Int
+  casamento   Casamento     @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
+
+  @@index([casamentoId])
 }
