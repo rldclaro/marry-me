@@ -3,13 +3,15 @@
 //
 // - Dois estados: só a marca (cadastro incompleto) ou monograma com os primeiros nomes do casal.
 // - Barra REAL: avança conforme marcos de carregamento que de fato acontecem (ver src/lib/splash.ts).
+// - Fica no layout do PAINEL: aparece quando o painel monta — depois do login (login → splash →
+//   Visão Geral) ou ao abrir o app já logado. Navegar entre telas do painel não repete; F5 e
+//   voltar/avançar também não. Mesma lógica no celular e no desktop.
 // - Sai quando tudo carregou e passou o tempo mínimo (~2,5 s desde que apareceu); teto de 4 s; e,
-//   sem JS, a trava em CSS (.mm-splash) esconde sozinha. Aparece sempre que o app é aberto
-//   (celular e desktop iguais); não repete em F5 nem em voltar/avançar.
+//   sem JS, a trava em CSS (.mm-splash) esconde sozinha.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  ATRIBUTO_PULAR, MAXIMO_MS, MINIMO_MS, MONOGRAMA, ajustarMonograma, calcularProgresso, decorridoDesdeASplash,
-  larguraEstimadaPorPx, msAteSair, type EstadoSplash, type EtapaCarregamento,
+  ATRIBUTO_PULAR, EVENTO_PAGINA_PRONTA, MAXIMO_MS, MINIMO_MS, MONOGRAMA, ajustarMonograma, calcularProgresso,
+  decorridoDesdeASplash, deveMostrarNaMontagem, larguraEstimadaPorPx, msAteSair, type EstadoSplash, type EtapaCarregamento,
 } from "@/lib/splash";
 
 declare global {
@@ -121,40 +123,51 @@ export function Splash({ estado }: { estado: EstadoSplash }) {
   const [fase, setFase] = useState<"visivel" | "saindo" | "oculto">("visivel");
   const [etapas, setEtapas] = useState<ReadonlySet<EtapaCarregamento>>(() => new Set(["html"]));
   const progresso = calcularProgresso(etapas);
+  /** Instante (performance.now) em que esta splash apareceu — base do mínimo e do teto. */
+  const inicio = useRef<number | null>(null);
 
-  // F5 / voltar-avançar → não mostra (o CSS já a escondeu na pintura; aqui só desmonta).
+  // Montagem: decide se mostra, marca o início e passa a ouvir o sinal de "dados" da página.
+  // Layout effect: roda antes da pintura e antes dos efeitos da página (o sinal não se perde).
   useLayoutEffectSeguro(() => {
-    if (document.documentElement.hasAttribute(ATRIBUTO_PULAR)) setFase("oculto");
-  }, []);
-
-  // Marcos reais de carregamento.
-  useEffect(() => {
     const marcar = (e: EtapaCarregamento) => setEtapas((s) => (s.has(e) ? s : new Set(s).add(e)));
-    marcar("app");
+
+    // Montagem INICIAL (veio no HTML) tem o marcador; montagem por NAVEGAÇÃO (ex.: após o login) não.
+    const marcador = window.__mmSplashInicio;
+    const montagemInicial = typeof marcador === "number";
+    window.__mmSplashInicio = undefined; // consumido: uma próxima montagem será "por navegação"
+    const tipo = (performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+    document.documentElement.removeAttribute(ATRIBUTO_PULAR);
+    if (!deveMostrarNaMontagem(montagemInicial, tipo)) {
+      setFase("oculto");
+      return;
+    }
+    inicio.current = montagemInicial ? (marcador as number) : performance.now();
+
+    // Marco "dados": a página do painel avisa quando o conteúdo dela montou.
+    const seqBase = window.__mmPaginaProntaSeq ?? 0;
+    const aoFicarPronta = () => marcar("dados");
+    window.addEventListener(EVENTO_PAGINA_PRONTA, aoFicarPronta);
+    if ((window.__mmPaginaProntaSeq ?? 0) > seqBase) aoFicarPronta();
 
     const aoLerDocumento = () => marcar("documento");
     if (document.readyState !== "loading") aoLerDocumento();
     else document.addEventListener("DOMContentLoaded", aoLerDocumento, { once: true });
 
-    const aoCarregarTudo = () => marcar("dados");
-    if (document.readyState === "complete") aoCarregarTudo();
-    else window.addEventListener("load", aoCarregarTudo, { once: true });
-
     let ativo = true;
     (document.fonts?.ready ?? Promise.resolve()).then(() => ativo && marcar("fontes"));
+    marcar("app");
 
     return () => {
       ativo = false;
+      window.removeEventListener(EVENTO_PAGINA_PRONTA, aoFicarPronta);
       document.removeEventListener("DOMContentLoaded", aoLerDocumento);
-      window.removeEventListener("load", aoCarregarTudo);
     };
   }, []);
 
-  // Decide quando sair: completo + tempo mínimo, ou o teto (nunca eterno).
-  // Tempos contados desde que a splash APARECEU (marcador gravado logo após o HTML dela).
+  // Decide quando sair: completo + tempo mínimo (~2,5 s), ou o teto (nunca eterno).
   useEffect(() => {
-    if (fase !== "visivel") return;
-    const decorrido = decorridoDesdeASplash(performance.now(), window.__mmSplashInicio);
+    if (fase !== "visivel" || inicio.current === null) return;
+    const decorrido = decorridoDesdeASplash(performance.now(), inicio.current);
     const t = setTimeout(() => setFase("saindo"), msAteSair(decorrido, progresso, MINIMO_MS, MAXIMO_MS));
     return () => clearTimeout(t);
   }, [fase, progresso]);

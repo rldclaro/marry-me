@@ -1,7 +1,5 @@
-// Esqueleto enquanto os dados da página chegam (streaming). Com isso o shell e a splash são
-// enviados primeiro, e o evento "load" do navegador só dispara quando os dados terminam de
-// chegar — é ele que fecha a etapa "dados" da barra de progresso real da splash.
-export default function Carregando() {
+// Esqueleto do painel enquanto os dados da página chegam (streaming).
+export function CarregandoPainel() {
   return (
     <div aria-busy="true" aria-label="Carregando" className="mx-auto flex max-w-[1180px] animate-pulse flex-col gap-4 md:gap-[26px]">
       <div className="h-10 w-56 rounded-lg bg-divisor" />

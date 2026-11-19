@@ -17,8 +17,8 @@ export const ETAPAS = {
   html: 15, //      o HTML com a splash chegou e foi pintado
   documento: 20, // o documento terminou de ser lido (DOMContentLoaded)
   fontes: 20, //    as fontes (Great Vibes / Cormorant) carregaram
-  app: 20, //       o JavaScript assumiu a página (hidratação)
-  dados: 25, //     o documento inteiro chegou — inclui os dados enviados em streaming (evento "load")
+  app: 20, //       o JavaScript assumiu a página (hidratação / montagem do painel)
+  dados: 25, //     o conteúdo da página (com os dados do casamento) chegou e montou — sinal da própria página
 } as const;
 export type EtapaCarregamento = keyof typeof ETAPAS;
 
@@ -46,6 +46,20 @@ export const SCRIPT_SPLASH_PULAR = `try{var n=performance.getEntriesByType("navi
  *  Os tempos (mínimo/teto) contam a partir daqui — não do início da navegação —, então um servidor
  *  lento (ex.: banco "acordando") não "come" o tempo de exibição. */
 export const SCRIPT_SPLASH_INICIO = `window.__mmSplashInicio=performance.now()`;
+
+/**
+ * A splash monta em dois momentos:
+ *  - INICIAL: veio no HTML de um carregamento completo (abrir o app já logado). O marcador
+ *    `__mmSplashInicio` existe → vale a regra do tipo de navegação (F5/voltar não mostram).
+ *  - NAVEGAÇÃO: o painel montou depois de uma navegação interna (ex.: login → Visão Geral).
+ *    Não há marcador → sempre mostra.
+ */
+export function deveMostrarNaMontagem(montagemInicial: boolean, tipo: TipoNavegacao): boolean {
+  return !montagemInicial || deveMostrarSplash(tipo);
+}
+
+/** Evento disparado quando o conteúdo da página do painel terminou de chegar (marco "dados"). */
+export const EVENTO_PAGINA_PRONTA = "mm:pagina-pronta";
 
 /** Tempo decorrido desde que a splash apareceu (ou desde o início, se o marcador não existir). */
 export function decorridoDesdeASplash(agora: number, inicio: number | undefined): number {

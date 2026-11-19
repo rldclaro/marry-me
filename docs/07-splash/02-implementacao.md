@@ -56,3 +56,35 @@ src/app/globals.css                  cores vinho/dourado/creme, animações, tra
   → **Correção:** um marcador (`window.__mmSplashInicio`) gravado logo após o HTML da splash; mínimo e teto contam **a partir de quando ela apareceu**.
 
 Novos testes: regra por tipo de navegação (5 casos), script sem storage/sem detecção de aparelho, tempo contado desde o aparecimento (incluindo marcador ausente/inválido), mínimo = 2,5 s e teto > mínimo.
+
+## Mudança de fluxo: a splash é a transição login → Visão Geral (a pedido do casal)
+
+```
+/login (sem splash) ──entrar──► splash com os nomes + barra real ──► Visão Geral
+abrir o app já logado ────────► splash com os nomes + barra real ──► Visão Geral
+sem casal (primeiro acesso) ──► splash só com a marca ───────────► formulário do casal
+```
+
+- **Onde fica:** saiu do layout raiz e foi para o **layout do painel** (`src/app/(app)/layout.tsx`).
+  Ela aparece quando o painel **monta**: depois do login (navegação interna) ou ao abrir o app já
+  logado. Navegar entre telas do painel não remonta o layout → não repete. F5 e voltar/avançar no
+  painel também não. Mesma lógica no celular e no desktop (nada depende do aparelho).
+- **Login/cadastro/convite:** sem splash. O estado "só a marca" ficou apenas no **primeiro acesso**.
+- **Barra real nas duas situações:** o marco "dados" agora é o `SinalPaginaPronta`, renderizado
+  dentro do `<Suspense>` do painel junto com o conteúdo — só monta quando a página (com os dados do
+  casamento) chegou. Depois do login, em que o documento já estava carregado, a barra ainda reflete
+  o carregamento real da Visão Geral.
+- **Tempo:** mínimo 2,5 s contado de quando a splash apareceu (no carregamento completo, pelo
+  marcador logo após o HTML dela; após o login, pela montagem). Teto 4 s e trava CSS 6 s mantidos.
+- **Montagem inicial × por navegação:** o marcador `__mmSplashInicio` só existe num carregamento
+  completo e é consumido na montagem; sem ele, a montagem é "por navegação" e a splash sempre aparece.
+- `LimparMarcaSplash` (layout raiz) remove a marca de F5 quando a página não tem splash (ex.: F5 no
+  /login), para não esconder a splash que aparece depois do login.
+- Removidos: `src/server/splash.ts`, `src/server/splash-estado.ts` e o teste de banco correspondente
+  (o layout do painel já tem o casamento e usa a função pura `estadoDoSplash`). O layout raiz deixou
+  de consultar o banco.
+
+Testes novos (`splash-fluxo.test.ts`): regra de montagem (6 casos, incl. "após o login sempre
+mostra, mesmo que o /login tenha vindo de F5"); splash presente no painel e no primeiro acesso;
+**ausente** no layout raiz, login, cadastro e convite; sinal de "dados" dentro do Suspense junto
+do conteúdo.
