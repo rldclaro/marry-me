@@ -1,0 +1,44 @@
+# Etapa 7 — Splash · Implementação
+
+> Spec: `docs/00-spec.md` (§7 e critérios de aceite §11). Visual: `docs/mockups/splash.html`.
+> Conceitos: `01-conceitos.md`.
+
+## O que foi feito
+
+1. **Splash** (`src/components/splash/splash.tsx`) no layout raiz, paleta vinho/dourado/creme:
+   - **casal cadastrado** → monograma (primeiros nomes, Great Vibes, cascata diagonal) + barra + "preparando o grande dia" + marca MARRY ME (Cormorant) + "do sonho ao altar";
+   - **cadastro incompleto** (sem login ou sem casamento) → só a marca + slogan (e a barra).
+2. **Barra de progresso real** por marcos (HTML, documento, fontes, hidratação, `load`), com as **alianças** na ponta.
+3. **Saída**: mínimo ~1,1 s, sai assim que completa; teto 4 s; trava CSS aos 6 s sem JS; fade-out de 0,5 s; respeita `prefers-reduced-motion`.
+4. **Uma vez por sessão** (sessionStorage + script no `<head>` que evita piscar no F5).
+5. **Streaming**: `<Suspense>` no layout raiz (a splash pinta antes do resto) + `src/app/(app)/loading.tsx` (esqueleto; os dados chegam depois e fecham a etapa "dados").
+6. **Estado no servidor** (`obterEstadoSplash`): sessão → casamento → primeiros nomes. Qualquer falha vira "só a marca" (nunca derruba a página).
+
+## Arquivos
+
+```
+src/lib/splash.ts                    estado, pesos do progresso, msAteSair, ajustarMonograma, script "já vista"
+src/server/splash-estado.ts          estadoSplashPara(db, sessão) — testável
+src/server/splash.ts                 obterEstadoSplash() (cache por requisição, com auth)
+src/components/splash/splash.tsx     componente (client)
+src/app/layout.tsx                   script no head, <Splash>, <Suspense>, fontes (Cormorant itálico)
+src/app/(app)/loading.tsx            esqueleto para o streaming
+src/app/globals.css                  cores vinho/dourado/creme, animações, trava de segurança
+```
+
+## Decisões
+
+| Decisão | Motivo |
+|---|---|
+| Splash no layout **raiz** | Precisa aparecer em qualquer porta de entrada (login, primeiro acesso, painel) com o estado certo. |
+| Barra também no estado "só a marca" | Ela é o próprio indicador de carregamento; o pedido "só a marca" foi lido como "sem monograma". |
+| Uma vez por **sessão** (aba) | Abrir o app = splash; F5 e navegação interna não repetem. |
+| Mínimo 1,1 s / teto 4 s / trava CSS 6 s | Spec: ~1–1,5 s ou até carregar; nunca eterno — nem sem JS. |
+| `role="status"` + `progressbar` com `aria-valuenow` | Leitores de tela anunciam o carregamento. |
+| Layout raiz consulta sessão + casamento | Necessário para os nomes. Pequeno custo por carregamento completo (não por navegação interna). |
+
+## Testes
+
+- **splash.test.ts** (unit): estado (primeiro nome; incompleto → marca); progresso (pesos = 100; só completa com todas; sem `load` não completa; repetição não conta 2×); saída (espera o mínimo; sai na hora se já passou; teto; limites do spec); script tolera ausência de storage; **auto-ajuste** (mantém 58px para nomes curtos; nome 2 no meio do 1; longos encolhem; nome 2 longo também conta; **propriedade: 1.600 combinações nome×nome×largura sem estourar**; piso; altura acompanha).
+- **splash-render.test.tsx** (unit, SSR real): HTML do monograma, marca, slogan, barra em 15%, alianças, classe de segurança; estado só-marca sem monograma; **nomes escapados (sem injeção)**; nomes longos já saem do servidor com fonte menor.
+- **splash.db.test.ts** (Neon, rollback): sem sessão/sem casamento → marca; com casal → primeiros nomes do **próprio** casamento.

@@ -1,10 +1,15 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Fraunces, Great_Vibes, Inter } from "next/font/google";
+import { obterEstadoSplash } from "@/server/splash";
+import { SCRIPT_SPLASH_VISTO } from "@/lib/splash";
+import { Splash } from "@/components/splash/splash";
 import "./globals.css";
 
 // next/font já vem no Next (sem dependência nova): baixa as fontes no build e serve localmente.
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-cormorant" });
+// Marca e slogan (itálico) da splash.
+const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], style: ["normal", "italic"], variable: "--font-cormorant" });
 // Títulos de painel (mockups visao-geral-*.html).
 const fraunces = Fraunces({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-fraunces" });
 // Caligrafia (mockups onboarding/splash).
@@ -15,12 +20,25 @@ export const metadata: Metadata = {
   description: "Pagamentos e planejamento do casamento",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#3B1D2B" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const estadoSplash = await obterEstadoSplash();
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${cormorant.variable} ${fraunces.variable} ${greatVibes.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+    // suppressHydrationWarning: o script abaixo pode marcar o <html> antes do React assumir.
+    <html
+      lang="pt-BR"
+      className={`${inter.variable} ${cormorant.variable} ${fraunces.variable} ${greatVibes.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_VISTO }} />
+      </head>
+      <body className="font-sans antialiased">
+        <Splash estado={estadoSplash} />
+        {/* Suspense: a splash é enviada e pintada já; o resto da página chega em seguida (streaming). */}
+        <Suspense fallback={null}>{children}</Suspense>
+      </body>
     </html>
   );
 }

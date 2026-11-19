@@ -13,7 +13,7 @@ export default defineConfig({
         test: {
           // `npm test` — rápido, sem rede, sem banco.
           name: "unit",
-          include: ["tests/unit/**/*.test.ts"],
+          include: ["tests/unit/**/*.test.{ts,tsx}"],
         },
       },
       {

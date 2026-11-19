@@ -31,6 +31,11 @@
   --color-accent-3: #d8a39a;
   --color-chip: #fbf2ee;
 
+  /* Splash (spec §7) — paleta fixa da abertura. */
+  --color-vinho: #3b1d2b;
+  --color-dourado: #d9b38c;
+  --color-creme: #f6ebe3;
+
   /* Status (mockups contratos/vencimentos). Fixos — viram tokens definitivos na Etapa 8. */
   --color-pago: #3f8f6b;
   --color-pago-suave: #e3f0ea;
@@ -43,4 +48,28 @@
 body {
   background: var(--color-fundo);
   color: var(--color-texto);
+}
+
+/* ── Splash ───────────────────────────────────────────────────────────────────────────── */
+@keyframes mm-subir {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+/* Trava de segurança SEM JavaScript: se o JS falhar, a splash some sozinha. Nunca loader eterno. */
+@keyframes mm-failsafe {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+.mm-splash {
+  animation: mm-failsafe 0.4s ease 6s forwards;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.mm-splash[data-fase="saindo"] { opacity: 0; transform: scale(1.02); pointer-events: none; }
+.mm-subir { animation: mm-subir 0.9s ease-out both; }
+.mm-barra { transition: width 0.45s ease-out; }
+/* Já vista nesta sessão (marcado por um script antes da pintura): não aparece de novo no F5. */
+html[data-splash-visto] .mm-splash { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mm-splash, .mm-barra { transition: none; }
+  .mm-splash[data-fase="saindo"] { transform: none; }
+  .mm-subir { animation: none; }
 }

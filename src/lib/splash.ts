@@ -1,0 +1,82 @@
+// Splash "Marry Me" — lógica pura (estado, progresso real, tempo de saída, auto-ajuste do monograma).
+// Spec §7 + docs/mockups/splash.html.
+import { primeiroNome } from "./casal.ts";
+
+// ── Estado ────────────────────────────────────────────────────────────────────────────────
+export type EstadoSplash = { tipo: "marca" } | { tipo: "monograma"; nome1: string; nome2: string };
+
+/** Casal cadastrado (os dois nomes) → monograma; senão (sem login, sem casamento…) → só a marca. */
+export function estadoDoSplash(casamento: { nomeNoivo1: string; nomeNoivo2: string } | null | undefined): EstadoSplash {
+  const nome1 = primeiroNome(casamento?.nomeNoivo1 ?? "");
+  const nome2 = primeiroNome(casamento?.nomeNoivo2 ?? "");
+  return nome1 && nome2 ? { tipo: "monograma", nome1, nome2 } : { tipo: "marca" };
+}
+
+// ── Progresso REAL: marcos de carregamento que de fato aconteceram ───────────────────────
+export const ETAPAS = {
+  html: 15, //      o HTML com a splash chegou e foi pintado
+  documento: 20, // o documento terminou de ser lido (DOMContentLoaded)
+  fontes: 20, //    as fontes (Great Vibes / Cormorant) carregaram
+  app: 20, //       o JavaScript assumiu a página (hidratação)
+  dados: 25, //     o documento inteiro chegou — inclui os dados enviados em streaming (evento "load")
+} as const;
+export type EtapaCarregamento = keyof typeof ETAPAS;
+
+export function calcularProgresso(concluidas: Iterable<EtapaCarregamento>): number {
+  let total = 0;
+  for (const e of new Set(concluidas)) total += ETAPAS[e] ?? 0;
+  return Math.min(100, total);
+}
+
+// ── Uma vez por sessão do navegador ─────────────────────────────────────────────────────
+export const CHAVE_SESSAO = "mm-splash-visto";
+
+/** Script mínimo que roda ANTES da pintura: se já vimos a splash nesta sessão, marca o <html>
+ *  e o CSS a esconde (evita "piscar" a splash num F5). */
+export const SCRIPT_SPLASH_VISTO = `try{if(sessionStorage.getItem(${JSON.stringify(CHAVE_SESSAO)}))document.documentElement.setAttribute("data-splash-visto","")}catch(e){}`;
+
+// ── Quando sair ───────────────────────────────────────────────────────────────────────────
+/** Tempo mínimo na tela (desde o início da navegação) — o spec pede ~1 a 1,5 s. */
+export const MINIMO_MS = 1100;
+/** Teto: mesmo que algo não carregue, a splash sai. Nunca loader eterno. */
+export const MAXIMO_MS = 4000;
+
+/** Quantos ms esperar até sair, dado o tempo decorrido e o progresso atual. */
+export function msAteSair(decorridoMs: number, progresso: number, min = MINIMO_MS, max = MAXIMO_MS): number {
+  const alvo = progresso >= 100 ? min : max;
+  return Math.max(0, alvo - decorridoMs);
+}
+
+// ── Auto-ajuste do monograma ─────────────────────────────────────────────────────────────
+/** Mockup: fonte 58px; recuo 8px; nome 2 começa no meio do nome 1 e desce ~1,07× a fonte. */
+export const MONOGRAMA = { fonteBase: 58, fonteMinima: 12, recuo: 8, descida: 1.07, alturaLinha: 1.15, larguraPadrao: 252 } as const;
+
+/** Largura média de um caractere da Great Vibes por px de fonte (estimativa sem medir). */
+const LARGURA_MEDIA_CARACTERE = 0.47;
+
+/** Largura estimada do nome, em px, para cada 1px de fonte. */
+export function larguraEstimadaPorPx(nome: string): number {
+  return Math.max(1, [...nome].length) * LARGURA_MEDIA_CARACTERE;
+}
+
+export interface LayoutMonograma {
+  fonte: number;
+  /** Posição horizontal do nome 2 (começa no meio do nome 1). */
+  x2: number;
+  y2: number;
+  altura: number;
+}
+
+/**
+ * Maior fonte (≤ base) em que as DUAS linhas cabem em `largura`:
+ *   linha 1: recuo + a1·s           ≤ largura − recuo
+ *   linha 2: recuo + a1·s/2 + a2·s  ≤ largura − recuo
+ * onde a1, a2 = largura de cada nome por px de fonte (medida ou estimada).
+ */
+export function ajustarMonograma(largura: number, a1: number, a2: number, m = MONOGRAMA): LayoutMonograma {
+  const util = Math.max(0, largura - 2 * m.recuo);
+  const exigido = Math.max(a1, a1 / 2 + a2, 0.0001);
+  const fonte = Math.max(m.fonteMinima, Math.min(m.fonteBase, Math.floor((util / exigido) * 10) / 10));
+  const y2 = m.recuo + fonte * m.descida;
+  return { fonte, x2: m.recuo + (a1 * fonte) / 2, y2, altura: y2 + fonte * m.alturaLinha };
+}
