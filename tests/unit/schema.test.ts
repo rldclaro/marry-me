@@ -1,0 +1,126 @@
+// Testes do schema Prisma (Fase 1) — sem banco.
+// Usa o DMMF (modelo de dados que o Prisma gera) + o SQL da migração inicial.
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Prisma } from "@prisma/client";
+
+const models = Prisma.dmmf.datamodel.models;
+const enums = Prisma.dmmf.datamodel.enums;
+
+function model(nome: string) {
+  const m = models.find((x) => x.name === nome);
+  if (!m) throw new Error(`Model ${nome} não encontrado`);
+  return m;
+}
+function campo(modelo: string, nome: string) {
+  const f = model(modelo).fields.find((x) => x.name === nome);
+  if (!f) throw new Error(`Campo ${modelo}.${nome} não encontrado`);
+  return f;
+}
+
+const migrationsDir = join(process.cwd(), "prisma", "migrations");
+const migrationSql = readdirSync(migrationsDir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => readFileSync(join(migrationsDir, d.name, "migration.sql"), "utf8"))
+  .join("\n");
+
+describe("schema — escopo da Fase 1", () => {
+  it("tem exatamente os models da Fase 1", () => {
+    expect(models.map((m) => m.name).sort()).toEqual(
+      ["Casamento", "Contrato", "Membership", "Parcela", "User"].sort(),
+    );
+  });
+
+  it("NÃO contém entidades da Fase 2", () => {
+    const nomes = models.map((m) => m.name);
+    for (const fase2 of ["Tarefa", "Necessidade", "ItemIncluso"]) expect(nomes).not.toContain(fase2);
+    expect(migrationSql).not.toMatch(/"Tarefa"|"Necessidade"|"ItemIncluso"/);
+  });
+});
+
+describe("schema — enums", () => {
+  it("Papel = OWNER | PARCEIRO", () => {
+    const papel = enums.find((e) => e.name === "Papel");
+    expect(papel?.values.map((v) => v.name)).toEqual(["OWNER", "PARCEIRO"]);
+  });
+
+  it("Categoria tem as 11 categorias do spec, na ordem", () => {
+    const cat = enums.find((e) => e.name === "Categoria");
+    expect(cat?.values.map((v) => v.name)).toEqual([
+      "ESPACO", "ALIMENTACAO", "DECORACAO", "FOTOGRAFIA", "CERIMONIAL", "VESTUARIO",
+      "MUSICA", "ALIANCAS", "CONVITES", "CELEBRANTE", "OUTROS",
+    ]);
+  });
+});
+
+describe("schema — dinheiro é sempre Decimal(12,2)", () => {
+  const monetarios: Array<[string, string]> = [
+    ["Casamento", "orcamentoPlanejado"],
+    ["Contrato", "valorTotal"],
+    ["Contrato", "entrada"],
+    ["Parcela", "valor"],
+  ];
+
+  it.each(monetarios)("%s.%s é Decimal(12,2)", (m, c) => {
+    const f = campo(m, c);
+    expect(f.type).toBe("Decimal");
+    expect(f.nativeType).toEqual(["Decimal", ["12", "2"]]);
+  });
+
+  it("nenhum campo do schema usa Float", () => {
+    const floats = models.flatMap((m) => m.fields.filter((f) => f.type === "Float").map((f) => `${m.name}.${f.name}`));
+    expect(floats).toEqual([]);
+  });
+
+  it("entrada tem default 0 e orcamentoPlanejado é opcional", () => {
+    expect(campo("Contrato", "entrada").hasDefaultValue).toBe(true);
+    expect(migrationSql).toContain(`"entrada" DECIMAL(12,2) NOT NULL DEFAULT 0`);
+    expect(campo("Casamento", "orcamentoPlanejado").isRequired).toBe(false);
+  });
+});
+
+describe("schema — tenant-aware (Casamento é o dono)", () => {
+  it("Contrato pertence a um Casamento (casamentoId obrigatório)", () => {
+    expect(campo("Contrato", "casamentoId").isRequired).toBe(true);
+    expect(campo("Contrato", "casamento").relationFromFields).toEqual(["casamentoId"]);
+  });
+
+  it("Parcela pertence a um Contrato (contratoId obrigatório)", () => {
+    expect(campo("Parcela", "contratoId").isRequired).toBe(true);
+    expect(campo("Parcela", "contrato").relationFromFields).toEqual(["contratoId"]);
+  });
+
+  it("dados do casamento não se ligam direto ao User", () => {
+    const userRelacoes = model("User").fields.filter((f) => f.kind === "object").map((f) => f.type);
+    expect(userRelacoes).toEqual(["Membership"]);
+  });
+
+  it("Membership é único por (userId, casamentoId)", () => {
+    expect(model("Membership").uniqueFields).toContainEqual(["userId", "casamentoId"]);
+    expect(migrationSql).toContain(`CREATE UNIQUE INDEX "Membership_userId_casamentoId_key"`);
+  });
+
+  it("User.email é único", () => {
+    expect(campo("User", "email").isUnique).toBe(true);
+  });
+
+  it("índices por casamentoId e contratoId existem na migração", () => {
+    expect(migrationSql).toContain(`CREATE INDEX "Contrato_casamentoId_idx" ON "Contrato"("casamentoId")`);
+    expect(migrationSql).toContain(`CREATE INDEX "Parcela_contratoId_idx" ON "Parcela"("contratoId")`);
+  });
+});
+
+describe("schema — campos e defaults da Parcela", () => {
+  it("pago default false, dataPagamento opcional, vencimento é data (sem hora)", () => {
+    expect(campo("Parcela", "pago").default).toBe(false);
+    expect(campo("Parcela", "dataPagamento").isRequired).toBe(false);
+    expect(campo("Parcela", "vencimento").nativeType).toEqual(["Date", []]);
+  });
+
+  it("Contrato.diaVencimento é opcional e inteiro", () => {
+    const f = campo("Contrato", "diaVencimento");
+    expect(f.type).toBe("Int");
+    expect(f.isRequired).toBe(false);
+  });
+});

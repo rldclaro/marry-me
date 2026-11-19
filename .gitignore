@@ -1,0 +1,20 @@
+# dependências
+/node_modules
+
+# Next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# segredos — NUNCA commitar
+.env
+.env*.local
+
+# logs / SO
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel

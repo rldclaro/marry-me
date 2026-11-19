@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/*
+ * Paleta do painel conforme docs/mockups (menu-desktop / menu-mobile).
+ * Provisório: na Etapa 8 isto vira o sistema de tokens completo
+ * (OKLCH, --accent customizável, cores de status fixas, claro/escuro).
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+
+  --color-fundo: #faf7f3;
+  --color-superficie: #ffffff;
+  --color-borda: #ece4da;
+  --color-divisor: #f0e8e0;
+  --color-hover: #f7efe8;
+
+  --color-texto: #241f1b;
+  --color-texto-2: #5c534b;
+  --color-suave: #8b827a;
+  --color-apagado: #b3a99f;
+
+  --color-accent: #b0576a;
+  --color-accent-forte: #8e4455;
+  --color-accent-suave: #f3e3e6;
+}
+
+body {
+  background: var(--color-fundo);
+  color: var(--color-texto);
+}

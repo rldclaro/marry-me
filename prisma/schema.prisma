@@ -1,0 +1,94 @@
+// Marry Me — schema Prisma (Fase 1)
+// Spec: docs/00-spec.md, seção 3.
+// Regras: Casamento é o tenant; dinheiro sempre Decimal(12,2); nada da Fase 2 aqui.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled (-pooler) — usado pelo app em runtime
+  directUrl = env("DIRECT_URL") // direta — usada só pelo Prisma Migrate
+}
+
+enum Papel {
+  OWNER
+  PARCEIRO
+}
+
+enum Categoria {
+  ESPACO
+  ALIMENTACAO
+  DECORACAO
+  FOTOGRAFIA
+  CERIMONIAL
+  VESTUARIO
+  MUSICA
+  ALIANCAS
+  CONVITES
+  CELEBRANTE
+  OUTROS
+}
+
+model User {
+  id          String       @id @default(cuid())
+  nome        String
+  email       String       @unique
+  senhaHash   String
+  createdAt   DateTime     @default(now())
+  memberships Membership[]
+}
+
+/// Tenant: dono de todos os dados do casamento.
+model Casamento {
+  id                 String       @id @default(cuid())
+  nomeNoivo1         String
+  nomeNoivo2         String
+  dataCasamento      DateTime?    @db.Date
+  orcamentoPlanejado Decimal?     @db.Decimal(12, 2)
+  createdAt          DateTime     @default(now())
+  memberships        Membership[]
+  contratos          Contrato[]
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  userId      String
+  casamentoId String
+  papel       Papel
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  casamento   Casamento @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, casamentoId])
+  @@index([casamentoId])
+}
+
+model Contrato {
+  id            String    @id @default(cuid())
+  casamentoId   String
+  fornecedor    String
+  categoria     Categoria
+  valorTotal    Decimal   @db.Decimal(12, 2)
+  entrada       Decimal   @default(0) @db.Decimal(12, 2)
+  diaVencimento Int?
+  createdAt     DateTime  @default(now())
+  casamento     Casamento @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
+  parcelas      Parcela[]
+
+  @@index([casamentoId])
+}
+
+model Parcela {
+  id            String    @id @default(cuid())
+  contratoId    String
+  numero        Int
+  valor         Decimal   @db.Decimal(12, 2)
+  /// Data civil do vencimento (sem hora), interpretada em America/Sao_Paulo.
+  vencimento    DateTime  @db.Date
+  pago          Boolean   @default(false)
+  dataPagamento DateTime?
+  contrato      Contrato  @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+
+  @@index([contratoId])
+}
