@@ -4,9 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "npm run tokens",
     "dev": "next dev --turbopack",
+    "prebuild": "npm run tokens",
     "build": "next build --turbopack",
     "start": "next start",
+    "pretest": "npm run tokens",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:watch": "vitest --project unit",
@@ -46,5 +49,8 @@
     "@prisma/client@6.19.3": true,
     "prisma@6.19.3": true,
     "@prisma/engines@6.19.3": true
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }

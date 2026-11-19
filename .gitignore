@@ -18,3 +18,6 @@ Thumbs.db
 
 # Vercel
 .vercel
+
+# gerado por `npm run tokens` (roda sozinho em predev/prebuild/pretest) — fonte: src/lib/tokens.ts
+/src/app/tokens.css

@@ -1,6 +1,6 @@
 // Etapa 8 — design tokens: WCAG AA em TODOS os textos, nos dois modos e nos 4 presets;
 // accent (customizável) × status (fixo); CSS gerado em dia; nenhuma cor fora dos tokens.
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -28,10 +28,21 @@ describe("matemática de cor (sanidade)", () => {
 });
 
 describe("CSS gerado", () => {
-  const css = readFileSync(join(raiz, "src", "app", "tokens.css"), "utf8");
+  // O arquivo é gerado (não versionado). `npm test` roda `pretest` → `npm run tokens` antes.
+  const caminhoCss = join(raiz, "src", "app", "tokens.css");
+  const css = existsSync(caminhoCss) ? readFileSync(caminhoCss, "utf8") : gerarCssTokens();
 
   it("src/app/tokens.css está em dia com src/lib/tokens.ts (rode `npm run tokens`)", () => {
+    expect(existsSync(caminhoCss), "tokens.css não existe — rode `npm run tokens`").toBe(true);
     expect(css.replace(/\r\n/g, "\n")).toBe(gerarCssTokens());
+  });
+
+  it("nunca falta: é gerado antes de dev, build e test, e fica fora do git (sem cópia desatualizada)", () => {
+    const pkg = JSON.parse(readFileSync(join(raiz, "package.json"), "utf8"));
+    expect(pkg.scripts.tokens).toBe("node scripts/gerar-tokens.ts");
+    for (const gancho of ["predev", "prebuild", "pretest"]) expect(pkg.scripts[gancho]).toBe("npm run tokens");
+    expect(pkg.engines?.node).toMatch(/22\.18/); // Node que roda .ts direto (gerador e seed)
+    expect(readFileSync(join(raiz, ".gitignore"), "utf8")).toMatch(/^\/src\/app\/tokens\.css$/m);
   });
 
   it("globals.css importa os tokens e não define mais cores à mão", () => {

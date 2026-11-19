@@ -7,7 +7,8 @@
 //
 // Tudo em OKLCH, com versão CLARA e ESCURA (segue a preferência do sistema).
 // Os valores foram calculados para WCAG AA (texto ≥ 4,5:1) — os testes verificam cada par.
-// O CSS (src/app/tokens.css) é GERADO daqui: `npm run tokens`. Um teste falha se ficar desatualizado.
+// O CSS (src/app/tokens.css) é GERADO daqui: `npm run tokens` — automático antes de dev, build
+// (inclusive na Vercel) e test (predev/prebuild/pretest). O arquivo gerado não vai para o git.
 import type { Oklch } from "./cor.ts";
 import type { TemaCor } from "./temas.ts";
 
