@@ -1,22 +1,36 @@
-// Visão Geral — placeholder (conteúdo real na Etapa 5).
+// Visão Geral — docs/mockups/visao-geral-desktop.html e visao-geral-mobile.html.
+// Página somente leitura: tudo é derivado dos contratos/parcelas do casamento atual.
 import { prisma } from "@/server/db";
 import { exigirContextoDaPagina } from "@/server/pagina";
-import { obterCasamento } from "@/server/dados/casamento";
-import { listarContratos } from "@/server/dados/contratos";
-import { formatarDataLonga } from "@/lib/casal";
-import { Cabecalho, EmConstrucao } from "@/components/shell/cabecalho";
+import { carregarVisaoGeral } from "@/server/visao-geral";
+import { nomeCasal } from "@/lib/casal";
+import { CabecalhoPainel } from "@/components/visao-geral/cabecalho-painel";
+import { Kpis } from "@/components/visao-geral/kpis";
+import { OrcamentoVsReal } from "@/components/visao-geral/orcamento-vs-real";
+import { ProgressoPagamento } from "@/components/visao-geral/progresso-pagamento";
+import { ProximosVencimentos } from "@/components/visao-geral/proximos-vencimentos";
+import { GastosPorCategoria } from "@/components/visao-geral/gastos-por-categoria";
 
 export default async function VisaoGeralPage() {
   const { ctx } = await exigirContextoDaPagina();
-  const [casamento, contratos] = await Promise.all([obterCasamento(prisma, ctx), listarContratos(prisma, ctx)]);
-
-  const data = casamento?.dataCasamento ? formatarDataLonga(casamento.dataCasamento) : "Data a definir";
-  const n = contratos.length;
+  const { casamento, visao, hoje } = await carregarVisaoGeral(prisma, ctx);
 
   return (
-    <>
-      <Cabecalho titulo="Visão Geral" subtitulo={`${data} · ${n} ${n === 1 ? "fornecedor" : "fornecedores"}`} />
-      <EmConstrucao etapa="Etapa 5">KPIs, Orçamento vs Real, próximos vencimentos e gastos por categoria.</EmConstrucao>
-    </>
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-3 md:gap-[26px]">
+      <CabecalhoPainel
+        nomeCasal={nomeCasal(casamento?.nomeNoivo1 ?? "", casamento?.nomeNoivo2 ?? "")}
+        dataCasamento={casamento?.dataCasamento ?? null}
+      />
+      <div className="mt-1 md:mt-0">
+        <Kpis visao={visao} hoje={hoje} />
+      </div>
+      <OrcamentoVsReal orcamento={visao.orcamento} />
+      <ProgressoPagamento visao={visao} />
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:gap-5">
+        <ProximosVencimentos visao={visao} hoje={hoje} />
+        {/* No mobile, Categorias vive aqui dentro (spec §8). */}
+        <GastosPorCategoria visao={visao} />
+      </div>
+    </div>
   );
 }

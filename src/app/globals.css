@@ -8,6 +8,9 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+
+  --shadow-cartao: 0 1px 2px rgba(36, 31, 27, 0.04);
 
   --color-fundo: #faf7f3;
   --color-superficie: #ffffff;
@@ -23,6 +26,8 @@
   --color-accent: #b0576a;
   --color-accent-forte: #8e4455;
   --color-accent-suave: #f3e3e6;
+  --color-accent-2: #c77c78; /* tons do mockup visao-geral (barras e gradiente) */
+  --color-accent-3: #d8a39a;
   --color-chip: #fbf2ee;
 
   /* Status (mockups contratos/vencimentos). Fixos — viram tokens definitivos na Etapa 8. */
