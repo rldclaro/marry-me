@@ -1,21 +1,36 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ITENS_DESKTOP, ITENS_EM_BREVE, ITENS_MOBILE, rotaAtiva } from "@/lib/navegacao";
+import { ITENS_DESKTOP, ITENS_EM_BREVE, ITENS_MAIS, ITENS_MOBILE, maisAtivo, rotaAtiva } from "@/lib/navegacao";
 
 const APP = join(process.cwd(), "src", "app", "(app)");
 const arquivoDaRota = (href: string) => join(APP, ...href.split("/").filter(Boolean), "page.tsx");
 
 describe("navegação — itens (spec seção 8 + mockups)", () => {
-  it("desktop: Visão Geral, Contratos, Vencimentos, Checklist, Categorias, Configurações", () => {
+  it("desktop: Visão Geral, Contratos, Vencimentos, Convidados, Checklist, Categorias, Configurações", () => {
     expect(ITENS_DESKTOP.map((i) => i.rotulo)).toEqual([
-      "Visão Geral", "Contratos", "Vencimentos", "Checklist", "Categorias", "Configurações",
+      "Visão Geral", "Contratos", "Vencimentos", "Convidados", "Checklist", "Categorias", "Configurações",
     ]);
   });
 
-  it("mobile: Início, Contratos, Vencimentos, Checklist, Config — sem Categorias", () => {
-    expect(ITENS_MOBILE.map((i) => i.rotulo)).toEqual(["Início", "Contratos", "Vencimentos", "Checklist", "Config"]);
-    expect(ITENS_MOBILE.some((i) => i.href === "/categorias")).toBe(false);
+  it("mobile: Início, Contratos, Vencimentos, Convidados + Mais (Checklist, Categorias, Configurações)", () => {
+    expect(ITENS_MOBILE.map((i) => i.rotulo)).toEqual(["Início", "Contratos", "Vencimentos", "Convidados"]);
+    expect(ITENS_MAIS.map((i) => i.rotulo)).toEqual(["Checklist", "Categorias", "Configurações"]);
+  });
+
+  it("mobile + Mais alcança TODAS as telas da sidebar (nada fica sem caminho no celular)", () => {
+    const celular = [...ITENS_MOBILE, ...ITENS_MAIS].map((i) => i.href).sort();
+    expect(celular).toEqual(ITENS_DESKTOP.map((i) => i.href).sort());
+  });
+
+  it.each([
+    ["/checklist", true],
+    ["/configuracoes/casal", true],
+    ["/categorias", true],
+    ["/convidados", false],
+    ["/", false],
+  ])("Mais destacado em %s? %s", (pathname, esperado) => {
+    expect(maisAtivo(pathname)).toBe(esperado);
   });
 
   it("Necessidades aparece só como 'Em breve' (Fase 2), sem rota", () => {
@@ -23,7 +38,7 @@ describe("navegação — itens (spec seção 8 + mockups)", () => {
     expect(existsSync(join(APP, "necessidades"))).toBe(false);
   });
 
-  it.each([...new Set([...ITENS_DESKTOP, ...ITENS_MOBILE].map((i) => i.href))])("a rota %s tem página", (href) => {
+  it.each([...new Set([...ITENS_DESKTOP, ...ITENS_MOBILE, ...ITENS_MAIS].map((i) => i.href))])("a rota %s tem página", (href) => {
     expect(existsSync(arquivoDaRota(href)), arquivoDaRota(href)).toBe(true);
   });
 });

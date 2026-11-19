@@ -5,7 +5,7 @@ import type { CasalShell } from "./tipos";
 
 export function TopoMobile({ casal }: { casal: CasalShell }) {
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between border-b border-borda bg-superficie px-5 py-4 md:hidden">
+    <header className="sticky top-0 z-10 flex print:hidden items-center justify-between border-b border-borda bg-superficie px-5 py-4 md:hidden">
       <div className="flex items-center gap-2.5">
         <div className="flex size-[34px] items-center justify-center rounded-[10px] bg-accent-suave">
           <span className="font-serif text-sm font-semibold text-accent-texto">{casal.selo}</span>

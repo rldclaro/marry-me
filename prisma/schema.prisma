@@ -1,4 +1,4 @@
-// Marry Me — schema Prisma (Fase 1 + Checklist da Fase 2)
+// Marry Me — schema Prisma (Fase 1 + Fase 2: Checklist e Convidados)
 // Spec: docs/00-spec.md, seção 3.
 // Regras: Casamento é o tenant; dinheiro sempre Decimal(12,2).
 
@@ -43,6 +43,13 @@ enum FaseChecklist {
   NA_SEMANA
 }
 
+/// RSVP do convidado (Etapa 10).
+enum StatusConvidado {
+  PENDENTE
+  CONFIRMADO
+  RECUSADO
+}
+
 /// Cor de destaque (accent) do casal — presets do mockup configuracoes.html.
 enum Tema {
   ROSE
@@ -75,6 +82,7 @@ model Casamento {
   contratos          Contrato[]
   convites           Convite[]
   tarefas            Tarefa[]
+  convidados         Convidado[]
 }
 
 /// Convite para o parceiro entrar no casamento (spec §4).
@@ -150,6 +158,25 @@ model Tarefa {
   /// Posição dentro da fase (0, 1, 2…).
   ordem       Int
   casamento   Casamento     @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
+
+  @@index([casamentoId])
+}
+
+/// Convidado (Fase 2, Etapa 10). Uma linha pode ser uma pessoa ou um grupo ("Família Silva", 4 pessoas).
+model Convidado {
+  id          String          @id @default(cuid())
+  casamentoId String
+  nome        String
+  /// Texto livre ("Amigos do casal", "Pais da noiva"…): é a base do custo por grupo.
+  grupo       String
+  /// Quantas pessoas esta linha representa.
+  quantidade  Int             @default(1)
+  status      StatusConvidado @default(PENDENTE)
+  mesa        String?
+  /// Check-in no dia do casamento.
+  presente    Boolean         @default(false)
+  observacao  String?
+  casamento   Casamento       @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
 
   @@index([casamentoId])
 }

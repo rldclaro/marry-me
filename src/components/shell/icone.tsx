@@ -40,6 +40,21 @@ const TRACOS: Record<IconeNav, React.ReactNode> = {
       <circle cx="15" cy="16" r="2.2" />
     </>
   ),
+  convidados: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 20v-1a5 5 0 0 1 10 0v1" />
+      <path d="M16 6a3 3 0 0 1 0 5.5" />
+      <path d="M15.5 14.5a5 5 0 0 1 5 4.5v1" />
+    </>
+  ),
+  mais: (
+    <>
+      <circle cx="5" cy="12" r="1.5" />
+      <circle cx="12" cy="12" r="1.5" />
+      <circle cx="19" cy="12" r="1.5" />
+    </>
+  ),
   necessidades: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />

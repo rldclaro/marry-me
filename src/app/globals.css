@@ -18,6 +18,20 @@ body {
   color: var(--color-texto);
 }
 
+/* ── Impressão (lista de convidados: Ctrl+P → Salvar como PDF) ─────────────────────────────── */
+/* O shell (menus, splash) tem `print:hidden`; aqui o papel sai sempre claro, mesmo no modo escuro. */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; }
+  .mm-impressao, .mm-impressao * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+  }
+  .mm-impressao h2, .mm-impressao .mm-caixa { border-color: #000 !important; }
+}
+
 /* ── Splash ───────────────────────────────────────────────────────────────────────────── */
 @keyframes mm-subir {
   from { opacity: 0; transform: translateY(10px); }

@@ -7,6 +7,8 @@ import * as dadosContratos from "@/server/dados/contratos";
 import * as escritaContratos from "@/server/dados/contratos-escrita";
 import * as dadosConvites from "@/server/dados/convites";
 import * as dadosTarefas from "@/server/dados/tarefas";
+import * as dadosConvidados from "@/server/dados/convidados";
+import type { DadosConvidado } from "@/lib/convidados/formulario";
 import type { DadosContrato } from "@/lib/contratos/formulario";
 import { dbGravador } from "./_fakes";
 
@@ -14,6 +16,10 @@ const ctx = { userId: "u1", casamentoId: "CASAMENTO_A", papel: "OWNER" } as Casa
 
 /** Procura casamentoId (ou id do casamento) em qualquer nível de `where` — ou em `data` (criação). */
 function filtraPorCasamento(args: any, model: string, metodo: string): boolean {
+  // createMany: TODAS as linhas precisam do casamentoId do contexto.
+  if (metodo === "createMany") {
+    return Array.isArray(args?.data) && args.data.length > 0 && args.data.every((d: any) => d.casamentoId === ctx.casamentoId);
+  }
   const alvo = metodo === "create" ? args?.data : args?.where;
   const busca = (v: unknown): boolean => {
     if (!v || typeof v !== "object") return false;
@@ -41,6 +47,8 @@ const contratoExistente = {
   parcelas: [{ numero: 1, vencimento: new Date("2026-12-10T00:00:00Z"), pago: false }],
 };
 
+const convidado: DadosConvidado = { nome: "Família Silva", grupo: "Pais da noiva", quantidade: 4, status: "CONFIRMADO", mesa: null, observacao: null, presente: false };
+
 const casos: Array<[string, (db: any) => Promise<unknown>, Record<string, unknown>?]> = [
   ["obterCasamento", (db) => dadosCasamento.obterCasamento(db, ctx)],
   ["listarMembros", (db) => dadosCasamento.listarMembros(db, ctx)],
@@ -67,6 +75,11 @@ const casos: Array<[string, (db: any) => Promise<unknown>, Record<string, unknow
   ["atualizarTarefa", (db) => dadosTarefas.atualizarTarefa(db, ctx, "TAREFA_X", { titulo: "Bolo", fase: "UM_MES" }), { "tarefa.findFirst": { fase: "SEIS_MESES" } }],
   ["marcarTarefa", (db) => dadosTarefas.marcarTarefa(db, ctx, "TAREFA_X", true)],
   ["removerTarefa", (db) => dadosTarefas.removerTarefa(db, ctx, "TAREFA_X")],
+  ["listarConvidados", (db) => dadosConvidados.listarConvidados(db, ctx)],
+  ["criarConvidado", (db) => dadosConvidados.criarConvidado(db, ctx, convidado)],
+  ["atualizarConvidado", (db) => dadosConvidados.atualizarConvidado(db, ctx, "CONVIDADO_X", convidado)],
+  ["removerConvidado", (db) => dadosConvidados.removerConvidado(db, ctx, "CONVIDADO_X")],
+  ["importarConvidados", (db) => dadosConvidados.importarConvidados(db, ctx, [convidado, { ...convidado, nome: "Outro" }])],
 ];
 
 describe("camada de dados — escopo por casamentoId", () => {
@@ -103,7 +116,7 @@ describe("camada de dados — escopo por casamentoId", () => {
   });
 
   it("todas as funções exportadas da camada de dados estão cobertas por este teste", () => {
-    const exportadas = [dadosCasamento, dadosContratos, escritaContratos, dadosConvites, dadosTarefas]
+    const exportadas = [dadosCasamento, dadosContratos, escritaContratos, dadosConvites, dadosTarefas, dadosConvidados]
       .flatMap((m) => Object.entries(m).filter(([, v]) => typeof v === "function").map(([k]) => k))
       .sort();
     const cobertas = [...new Set(casos.map(([n]) => n.split(" ")[0]))].sort();
@@ -150,6 +163,33 @@ describe("tarefas — escritas por id usam id E casamento", () => {
     await dadosTarefas.atualizarTarefa(outra.db, ctx, "T1", { titulo: "Novo", fase: "UM_MES" });
     expect(outra.chamadas[1].args.where).toEqual({ casamentoId: "CASAMENTO_A", fase: "UM_MES" });
     expect(outra.chamadas.at(-1)!.args.data).toEqual({ titulo: "Novo", fase: "UM_MES", ordem: 3 });
+  });
+});
+
+describe("convidados — escritas por id e importação", () => {
+  it("editar/remover usam { id, casamentoId }; id de outro casamento → false", async () => {
+    const { db, chamadas } = dbGravador({ "convidado.updateMany": { count: 0 }, "convidado.deleteMany": { count: 0 } });
+    expect(await dadosConvidados.atualizarConvidado(db, ctx, "C_B", convidado)).toBe(false);
+    expect(await dadosConvidados.removerConvidado(db, ctx, "C_B")).toBe(false);
+    expect(chamadas.map((c) => c.args.where)).toEqual([
+      { id: "C_B", casamentoId: "CASAMENTO_A" },
+      { id: "C_B", casamentoId: "CASAMENTO_A" },
+    ]);
+  });
+
+  it("criar/importar: o casamentoId vem do CONTEXTO, mesmo que os dados tragam outro", async () => {
+    const { db, chamadas } = dbGravador({ "convidado.createMany": { count: 1 } });
+    const intruso = { ...convidado, casamentoId: "CASAMENTO_B" } as DadosConvidado;
+    await dadosConvidados.criarConvidado(db, ctx, intruso);
+    await dadosConvidados.importarConvidados(db, ctx, [intruso]);
+    expect(chamadas[0].args.data.casamentoId).toBe("CASAMENTO_A");
+    expect(chamadas[1].args.data[0].casamentoId).toBe("CASAMENTO_A");
+  });
+
+  it("importar lista vazia não toca no banco", async () => {
+    const { db, chamadas } = dbGravador();
+    expect(await dadosConvidados.importarConvidados(db, ctx, [])).toBe(0);
+    expect(chamadas).toEqual([]);
   });
 });
 

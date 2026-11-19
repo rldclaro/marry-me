@@ -1,10 +1,11 @@
-// Testes do schema Prisma (Fase 1 + Checklist da Fase 2) — sem banco.
+// Testes do schema Prisma (Fase 1 + Fase 2: Checklist e Convidados) — sem banco.
 // Usa o DMMF (modelo de dados que o Prisma gera) + o SQL da migração inicial.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
 import { FASES } from "@/lib/checklist/fases";
+import { STATUS_CONVIDADO } from "@/lib/convidados/status";
 
 const models = Prisma.dmmf.datamodel.models;
 const enums = Prisma.dmmf.datamodel.enums;
@@ -26,14 +27,14 @@ const migrationSql = readdirSync(migrationsDir, { withFileTypes: true })
   .map((d) => readFileSync(join(migrationsDir, d.name, "migration.sql"), "utf8"))
   .join("\n");
 
-describe("schema — escopo (Fase 1 + Checklist)", () => {
-  it("tem exatamente os models da Fase 1 (+ Convite, Etapa 6; + Tarefa, Etapa 9)", () => {
+describe("schema — escopo (Fase 1 + Checklist + Convidados)", () => {
+  it("tem exatamente os models da Fase 1 (+ Convite, Etapa 6; Tarefa, Etapa 9; Convidado, Etapa 10)", () => {
     expect(models.map((m) => m.name).sort()).toEqual(
-      ["Casamento", "Contrato", "Convite", "Membership", "Parcela", "Tarefa", "User"].sort(),
+      ["Casamento", "Contrato", "Convidado", "Convite", "Membership", "Parcela", "Tarefa", "User"].sort(),
     );
   });
 
-  it("NÃO contém as entidades da Etapa 10 (Necessidades/Inclusos)", () => {
+  it("NÃO contém Necessidades/Inclusos (ainda não implementados)", () => {
     const nomes = models.map((m) => m.name);
     for (const fase2 of ["Necessidade", "ItemIncluso"]) expect(nomes).not.toContain(fase2);
     expect(migrationSql).not.toMatch(/"Necessidade"|"ItemIncluso"/);
@@ -135,10 +136,33 @@ describe("schema — tenant-aware (Casamento é o dono)", () => {
     ]);
   });
 
-  it("migração do checklist é ADITIVA (só cria; não altera nem apaga tabelas existentes)", () => {
-    const sql = readFileSync(join(migrationsDir, "20261119180000_checklist", "migration.sql"), "utf8");
-    expect(sql).not.toMatch(/\bDROP\b|\bTRUNCATE\b|DELETE\s+FROM|^\s*UPDATE\b|ALTER TABLE "(?!Tarefa")/im);
-    expect(sql).toContain(`CREATE TABLE "Tarefa"`);
+  it.each([
+    ["20261119180000_checklist", "Tarefa"],
+    ["20261120090000_convidados", "Convidado"],
+  ])("migração %s é ADITIVA (só cria %s; não altera nem apaga tabelas existentes)", (pasta, tabela) => {
+    const sql = readFileSync(join(migrationsDir, pasta, "migration.sql"), "utf8");
+    expect(sql).not.toMatch(/\bDROP\b|\bTRUNCATE\b|DELETE\s+FROM|^\s*UPDATE\b/im);
+    for (const alter of sql.match(/ALTER TABLE "\w+"/g) ?? []) expect(alter).toBe(`ALTER TABLE "${tabela}"`);
+    expect(sql).toContain(`CREATE TABLE "${tabela}"`);
+  });
+
+  it("Convidado (Etapa 10): pertence a um Casamento; quantidade 1, PENDENTE e não presente por padrão", () => {
+    expect(campo("Convidado", "casamento").relationFromFields).toEqual(["casamentoId"]);
+    expect(campo("Convidado", "quantidade").default).toBe(1);
+    expect(campo("Convidado", "status").default).toBe("PENDENTE");
+    expect(campo("Convidado", "presente").default).toBe(false);
+    expect(campo("Convidado", "mesa").isRequired).toBe(false);
+    expect(campo("Convidado", "observacao").isRequired).toBe(false);
+    expect(model("Convidado").fields.filter((f) => f.kind !== "object").map((f) => f.name).sort()).toEqual(
+      ["casamentoId", "grupo", "id", "mesa", "nome", "observacao", "presente", "quantidade", "status"].sort(),
+    );
+    expect(migrationSql).toContain(`CREATE INDEX "Convidado_casamentoId_idx" ON "Convidado"("casamentoId")`);
+    expect(migrationSql).toMatch(/"Convidado_casamentoId_fkey".*ON DELETE CASCADE/);
+  });
+
+  it("enum StatusConvidado = PENDENTE | CONFIRMADO | RECUSADO, igual a src/lib/convidados/status.ts", () => {
+    expect(enums.find((e) => e.name === "StatusConvidado")?.values.map((v) => v.name)).toEqual([...STATUS_CONVIDADO]);
+    expect([...STATUS_CONVIDADO]).toEqual(["PENDENTE", "CONFIRMADO", "RECUSADO"]);
   });
 
   it("Membership é único por (userId, casamentoId)", () => {

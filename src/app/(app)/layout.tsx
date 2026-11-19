@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Sidebar casal={casal} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopoMobile casal={casal} />
-          <main className="flex-1 px-5 pt-5 pb-28 md:px-11 md:py-9">
+          <main className="flex-1 px-5 pt-5 pb-28 md:px-11 md:py-9 print:p-0">
             {/* Streaming: shell + splash primeiro; o conteúdo (com os dados) chega depois e, ao montar,
                 o SinalPaginaPronta fecha o marco "dados" da barra de progresso real. */}
             <Suspense fallback={<CarregandoPainel />}>

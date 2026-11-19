@@ -10,7 +10,7 @@ export function Sidebar({ casal }: { casal: CasalShell }) {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[266px] flex-none flex-col border-r border-borda bg-superficie px-[18px] py-6 md:flex">
+    <aside className="sticky top-0 hidden h-screen print:hidden w-[266px] flex-none flex-col border-r border-borda bg-superficie px-[18px] py-6 md:flex">
       {/* Marca */}
       <div className="flex items-center gap-3 px-1.5 pb-2">
         <div className="flex size-10 flex-none items-center justify-center rounded-xl bg-accent-suave">

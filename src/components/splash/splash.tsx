@@ -187,7 +187,7 @@ export function Splash({ estado }: { estado: EstadoSplash }) {
 
   return (
     <div
-      className="mm-splash fixed inset-0 z-50 flex flex-col items-center justify-between overflow-hidden bg-vinho px-4 pt-[27vh] pb-[16vh] font-sans text-creme"
+      className="mm-splash fixed inset-0 print:hidden z-50 flex flex-col items-center justify-between overflow-hidden bg-vinho px-4 pt-[27vh] pb-[16vh] font-sans text-creme"
       data-fase={fase}
       aria-hidden={fase === "saindo" ? true : undefined}
       role="status"
