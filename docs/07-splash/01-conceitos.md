@@ -19,15 +19,25 @@ recebe primeiro a splash e o esqueleto, e os dados chegam depois **no mesmo docu
 
 ## 2. Não bloquear, nunca ficar eterna
 
-- Sai quando a barra chega a 100% **e** já passou o tempo mínimo (~1,1 s) — para não "piscar".
+- Sai quando a barra chega a 100% **e** já passou o tempo mínimo (~2,5 s) — para dar tempo de ver.
 - Se algo demorar demais, sai no **teto de 4 s** mesmo assim.
 - E se o JavaScript nem carregar? Uma **animação só de CSS** esconde a splash aos 6 s. Sem JS, sem loader eterno.
+- Esses tempos contam **a partir de quando a splash apareceu** (um marcador gravado logo depois do
+  HTML dela) — e não do início da navegação. Assim, um servidor lento não "rouba" o tempo de exibição.
 
-## 3. Uma vez por sessão
+## 3. Quando aparece
 
-Depois de aparecer, gravamos uma marca no `sessionStorage` (vale para a aba). Num F5, um script
-minúsculo no `<head>` — que roda **antes** da pintura — marca o `<html>`, e o CSS esconde a splash.
-Assim ela não "pisca" a cada recarga. Nova aba = splash de novo.
+O navegador informa **como** a página foi aberta (*Navigation Timing*):
+
+| Tipo | Exemplo | Splash? |
+|---|---|---|
+| `navigate` | link, URL digitada, ícone na tela inicial do celular | **sim** |
+| `reload` | F5 / puxar para atualizar | não |
+| `back_forward` | botão voltar/avançar | não |
+
+Um script minúsculo no `<head>` — que roda **antes** da pintura — lê esse tipo e, em F5/voltar,
+marca o `<html>` para o CSS esconder a splash (sem "piscar"). A regra é a mesma no celular e no
+desktop. (Antes era "uma vez por aba"; no celular a aba vive dias, então ela quase nunca reaparecia.)
 
 ## 4. Auto-ajuste do monograma
 
