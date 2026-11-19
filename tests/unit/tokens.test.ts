@@ -60,7 +60,8 @@ describe("CSS gerado", () => {
 
   it("STATUS é fixo: os blocos de preset (data-tema) só mexem em accent", () => {
     const blocos = [...css.matchAll(/\[data-tema="\w+"\] \{([^}]*)\}/g)].map((m) => m[1]);
-    expect(blocos.length).toBe(TEMAS.length - 1 + TEMAS.length); // claro (sem o padrão) + escuro
+    // claro (sem o padrão) + escuro forçado + escuro pelo sistema
+    expect(blocos.length).toBe(TEMAS.length - 1 + TEMAS.length * 2);
     for (const b of blocos) {
       const nomes = [...b.matchAll(/--color-([\w-]+):/g)].map((m) => m[1]);
       expect(nomes.sort()).toEqual([...NOMES_ACCENT].sort());

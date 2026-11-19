@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Fraunces, Great_Vibes, Inter } from "next/font/google";
 import { SCRIPT_SPLASH_PULAR } from "@/lib/splash";
+import { SCRIPT_APARENCIA } from "@/lib/aparencia";
 import { LimparMarcaSplash } from "@/components/splash/sinais";
 import "./globals.css";
 
@@ -24,13 +25,15 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 // primeiro acesso. Aqui só fica o script que, em F5/voltar, evita que ela "pisque".
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: o script abaixo pode marcar o <html> antes do React assumir.
+    // suppressHydrationWarning: os scripts abaixo marcam o <html> (data-modo, splash) antes do React assumir.
     <html
       lang="pt-BR"
       className={`${inter.variable} ${cormorant.variable} ${fraunces.variable} ${greatVibes.variable}`}
       suppressHydrationWarning
     >
       <head>
+        {/* Aparência (claro/escuro/sistema) salva NESTE dispositivo — aplicada antes da 1ª pintura. */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_APARENCIA }} />
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_PULAR }} />
       </head>
       <body className="font-sans antialiased">

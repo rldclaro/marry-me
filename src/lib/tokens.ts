@@ -206,16 +206,33 @@ export function gerarCssTokens(): string {
     "/* Presets do casal (modo claro). O layout do painel aplica data-tema=\"…\". */",
     ...temasSecundarios.flatMap((t) => [`[data-tema="${t}"] {`, bloco(ACCENT[t].claro), "}"]),
     "",
-    "/* Modo ESCURO (preferência do sistema). */",
+    "",
+    "/* Modo ESCURO forçado (Configurações → Aparência → Escuro; salvo por dispositivo). */",
+    ...blocosEscuros(SELETOR_ESCURO_FORCADO, ""),
+    "",
+    "/* Modo ESCURO pelo sistema (Aparência → Sistema, o padrão) — a menos que a pessoa tenha forçado Claro. */",
     "@media (prefers-color-scheme: dark) {",
-    "  :root {",
-    "    color-scheme: dark;",
-    bloco(NEUTROS.escuro, "    "),
-    bloco(STATUS.escuro, "    "),
-    bloco(ACCENT[TEMA_PADRAO].escuro, "    "),
-    "  }",
-    ...(Object.keys(ACCENT) as TemaCor[]).flatMap((t) => [`  [data-tema="${t}"] {`, bloco(ACCENT[t].escuro, "    "), "  }"]),
+    ...blocosEscuros(SELETOR_ESCURO_SISTEMA, "  "),
     "}",
     "",
   ].join("\n");
+}
+
+/** <html data-modo="escuro"> */
+export const SELETOR_ESCURO_FORCADO = ':root[data-modo="escuro"]';
+/** Sistema escuro, exceto quando o usuário forçou o claro. */
+export const SELETOR_ESCURO_SISTEMA = ':root:not([data-modo="claro"])';
+
+function blocosEscuros(raiz: string, r: string): string[] {
+  const dentro = `${r}  `;
+  return [
+    `${r}${raiz} {`,
+    `${dentro}color-scheme: dark;`,
+    bloco(NEUTROS.escuro, dentro),
+    bloco(STATUS.escuro, dentro),
+    bloco(ACCENT[TEMA_PADRAO].escuro, dentro),
+    `${r}}`,
+    // Presets: seletor mais específico que o do modo claro ([data-tema]) → vence sem depender da ordem.
+    ...(Object.keys(ACCENT) as TemaCor[]).flatMap((t) => [`${r}${raiz} [data-tema="${t}"] {`, bloco(ACCENT[t].escuro, dentro), `${r}}`]),
+  ];
 }

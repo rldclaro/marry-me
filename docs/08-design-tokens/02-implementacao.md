@@ -41,3 +41,26 @@
 - Todos os tokens dentro do gamut sRGB; matizes de status (verde/âmbar/vermelho) nos dois modos.
 - CSS gerado em dia com o TS; `globals.css` sem cores à mão; modo escuro com todos os tokens; **blocos de preset só mexem em accent** (status fixo).
 - **Nenhuma cor fora dos tokens**: varre `src/` e falha se aparecer classe de cor do Tailwind que não seja token (ex.: `text-white`, `red-700`).
+
+## Seletor de Aparência (claro / escuro / sistema)
+
+Em **Configurações → Aparência**: Claro, Escuro ou Sistema (padrão — segue o Windows/celular).
+
+- **Preferência pessoal, por dispositivo**: fica no `localStorage` (`mm-aparencia`), **não** no banco.
+  O accent continua sendo do casal (banco, compartilhado); a aparência é de cada um — você e a
+  Bárbara podem usar modos diferentes. Um teste garante que não existe campo nem action para isso.
+- **Sem piscar**: `SCRIPT_APARENCIA` roda no `<head>` antes da 1ª pintura e marca
+  `<html data-modo="claro|escuro">` (Sistema = sem atributo). Valor estranho é ignorado; storage
+  bloqueado não quebra a página.
+- **Reusa os tokens da Etapa 8**: o CSS gerado tem o escuro em dois caminhos com as MESMAS cores:
+  - `:root[data-modo="escuro"]` → escuro forçado;
+  - `@media (prefers-color-scheme: dark) { :root:not([data-modo="claro"]) … }` → escuro do sistema,
+    a menos que a pessoa tenha forçado o claro.
+  Presets (`[data-tema]`) também têm os dois caminhos, com seletor mais específico (vence sem depender da ordem).
+- Troca na hora (sem recarregar) e sincroniza entre abas abertas (evento `storage`).
+
+Arquivos: `src/lib/aparencia.ts`, `src/components/casamento/seletor-aparencia.tsx`,
+`src/lib/tokens.ts` (geração do CSS), `src/app/layout.tsx` (script no head).
+Testes (`aparencia.test.ts`): leitura/gravação, o TEXTO real do script executado com
+localStorage/document falsos, matriz escolha × sistema → modo efetivo (6 casos), os dois caminhos
+escuros com tokens idênticos, e "não está no banco".

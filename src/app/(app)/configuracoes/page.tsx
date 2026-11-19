@@ -13,6 +13,7 @@ import { formatarBRL } from "@/lib/dinheiro";
 import { ehTema } from "@/lib/temas";
 import { Cabecalho } from "@/components/shell/cabecalho";
 import { SeletorTema } from "@/components/casamento/seletor-tema";
+import { SeletorAparencia } from "@/components/casamento/seletor-aparencia";
 import { ConvidarParceiro } from "@/components/casamento/convidar-parceiro";
 import { sair } from "@/app/(auth)/actions";
 import { cancelarConviteAcao } from "./actions";
@@ -123,6 +124,19 @@ export default async function ConfiguracoesPage() {
           </h2>
           <div className={CARD}>
             <SeletorTema atual={ehTema(casamento.tema) ? casamento.tema : "ROSE"} />
+          </div>
+        </section>
+
+        {/* Aparência — preferência pessoal deste dispositivo (não é do casal, não vai ao banco) */}
+        <section aria-labelledby="sec-aparencia">
+          <h2 id="sec-aparencia" className={SECAO}>
+            Aparência
+          </h2>
+          <div className={`${CARD} flex flex-col gap-2.5`}>
+            <SeletorAparencia />
+            <p className="text-xs text-suave">
+              Vale só neste dispositivo. &quot;Sistema&quot; segue o modo claro/escuro do seu computador ou celular.
+            </p>
           </div>
         </section>
 
