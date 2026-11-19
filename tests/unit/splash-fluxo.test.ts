@@ -1,5 +1,5 @@
 // Fluxo da splash: login → splash com nomes → Visão Geral; sem splash antes do login.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EVENTO_PAGINA_PRONTA, deveMostrarNaMontagem } from "@/lib/splash";
@@ -25,7 +25,6 @@ describe("onde a splash está (e onde não está)", () => {
     const layout = ler("(app)", "layout.tsx");
     expect(layout).toMatch(/<Splash estado=\{estadoDoSplash\(casamento\)\}/);
     expect(layout).toContain("<SinalPaginaPronta />");
-    expect(layout).toContain("SCRIPT_SPLASH_INICIO");
   });
 
   it("o sinal de 'dados' fica DENTRO do Suspense, junto do conteúdo (só monta quando os dados chegam)", () => {
@@ -49,6 +48,36 @@ describe("onde a splash está (e onde não está)", () => {
     ["convite", ["convite", "[token]", "page.tsx"]],
   ])("%s NÃO tem splash", (_nome, caminho) => {
     expect(ler(...caminho)).not.toMatch(/<Splash\b/);
+  });
+
+  it("React 19: nenhum <script> inline fora do <head> do layout raiz (lá ele só existe no HTML inicial)", () => {
+    const arquivos = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+        d.isDirectory() ? arquivos(join(dir, d.name)) : /\.tsx$/.test(d.name) ? [join(dir, d.name)] : [],
+      );
+    const raizSrc = join(process.cwd(), "src");
+    const comScript: string[] = [];
+    for (const f of arquivos(raizSrc)) {
+      const codigo = readFileSync(f, "utf8").replace(/\/\/.*$|\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}/gm, "");
+      if (!/<script\b/.test(codigo)) continue;
+      if (f === join(raizSrc, "app", "layout.tsx")) {
+        // Todos os <script> do layout raiz estão dentro do <head>, como filhos diretos.
+        const head = codigo.slice(codigo.indexOf("<head>"), codigo.indexOf("</head>"));
+        const total = (codigo.match(/<script\b/g) ?? []).length;
+        const noHead = (head.match(/<script\b/g) ?? []).length;
+        if (total !== noHead) comScript.push(`${f}: <script> fora do <head>`);
+      } else {
+        comScript.push(f.slice(raizSrc.length));
+      }
+    }
+    expect(comScript).toEqual([]);
+  });
+
+  it("os scripts do <head> são o de aparência (claro/escuro) e o anti-flash da splash", () => {
+    const layout = ler("layout.tsx");
+    const head = layout.slice(layout.indexOf("<head>"), layout.indexOf("</head>"));
+    expect(head).toContain("__html: SCRIPT_APARENCIA");
+    expect(head).toContain("__html: SCRIPT_SPLASH_PULAR");
   });
 
   it("evento de página pronta tem nome próprio", () => {

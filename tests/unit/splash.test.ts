@@ -1,7 +1,7 @@
 // Splash — lógica pura: estado, progresso real, saída (nunca eterna) e auto-ajuste do monograma.
 import { describe, expect, it } from "vitest";
 import {
-  ETAPAS, MAXIMO_MS, MINIMO_MS, MONOGRAMA, SCRIPT_SPLASH_INICIO, SCRIPT_SPLASH_PULAR, ajustarMonograma, calcularProgresso,
+  ETAPAS, MAXIMO_MS, MINIMO_MS, MONOGRAMA, SCRIPT_SPLASH_PULAR, inicioDaSplashNoCarregamento, ajustarMonograma, calcularProgresso,
   decorridoDesdeASplash, deveMostrarSplash, estadoDoSplash, larguraEstimadaPorPx, msAteSair, type EtapaCarregamento,
 } from "@/lib/splash";
 
@@ -79,14 +79,22 @@ describe("quando mostrar (igual no celular e no desktop)", () => {
     // Splash pintou aos 3.000 ms (servidor demorou); hidratou aos 3.400 ms → decorreram só 400 ms
     expect(decorridoDesdeASplash(3400, 3000)).toBe(400);
     expect(msAteSair(decorridoDesdeASplash(3400, 3000), 100)).toBe(MINIMO_MS - 400);
-    // Sem o marcador, cai no tempo desde o início da navegação (comportamento seguro)
+    // Sem a medida, cai no tempo desde o início da navegação (comportamento seguro)
     expect(decorridoDesdeASplash(3400, undefined)).toBe(3400);
     expect(decorridoDesdeASplash(3400, Number.NaN)).toBe(3400);
-    expect(decorridoDesdeASplash(3400, 5000)).toBe(3400); // marcador inválido (no futuro)
+    expect(decorridoDesdeASplash(3400, 5000)).toBe(3400); // medida inválida (no futuro)
   });
 
-  it("marcador de início é uma única atribuição", () => {
-    expect(SCRIPT_SPLASH_INICIO).toBe("window.__mmSplashInicio=performance.now()");
+  it("início no carregamento completo = 1ª pintura de conteúdo medida pelo navegador (sem <script> inline)", () => {
+    const perf = (entradas: Record<string, number>) => ({
+      now: () => 9999,
+      getEntriesByName: (nome: string) => (nome in entradas ? [{ startTime: entradas[nome] }] : []) as unknown as PerformanceEntryList,
+    });
+    expect(inicioDaSplashNoCarregamento(perf({ "first-contentful-paint": 3000, "first-paint": 2900 }))).toBe(3000);
+    expect(inicioDaSplashNoCarregamento(perf({ "first-paint": 2900 }))).toBe(2900); // navegador sem FCP
+    expect(inicioDaSplashNoCarregamento(perf({}))).toBeUndefined(); // → a splash conta desde agora (mais tempo, nunca menos)
+    expect(inicioDaSplashNoCarregamento(undefined)).toBeUndefined();
+    expect(inicioDaSplashNoCarregamento({ now: () => 0, getEntriesByName: () => { throw new Error("x"); } })).toBeUndefined();
   });
 });
 

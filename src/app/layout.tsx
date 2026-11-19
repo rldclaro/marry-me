@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Fraunces, Great_Vibes, Inter } from "next/font/google";
 import { SCRIPT_SPLASH_PULAR } from "@/lib/splash";
 import { SCRIPT_APARENCIA } from "@/lib/aparencia";
-import { LimparMarcaSplash } from "@/components/splash/sinais";
+import { MarcaHidratacao } from "@/components/splash/sinais";
 import "./globals.css";
 
 // next/font já vem no Next (sem dependência nova): baixa as fontes no build e serve localmente.
@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_PULAR }} />
       </head>
       <body className="font-sans antialiased">
-        <LimparMarcaSplash />
+        <MarcaHidratacao />
         {children}
       </body>
     </html>

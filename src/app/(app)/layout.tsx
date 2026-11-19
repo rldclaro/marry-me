@@ -7,7 +7,7 @@ import { prisma } from "@/server/db";
 import { obterCasamento } from "@/server/dados/casamento";
 import { exigirContextoDaPagina } from "@/server/pagina";
 import { diasAteCasamento, iniciaisCasal, nomeCasal, seloCasal, textoContagem } from "@/lib/casal";
-import { SCRIPT_SPLASH_INICIO, estadoDoSplash } from "@/lib/splash";
+import { estadoDoSplash } from "@/lib/splash";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TopoMobile } from "@/components/shell/topo-mobile";
 import { AbasMobile } from "@/components/shell/abas-mobile";
@@ -33,9 +33,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <Splash estado={estadoDoSplash(casamento)} />
-      {/* Marca o instante em que a splash apareceu num carregamento completo (base do mínimo/teto).
-          Em navegação interna (ex.: após o login) este script não roda — e a splash conta da montagem. */}
-      <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_INICIO }} />
 
       {/* Tema do casal: data-tema troca o accent no app inteiro (claro e escuro — ver tokens.css). */}
       <div className="flex min-h-screen" data-tema={atributoTema(casamento?.tema)}>

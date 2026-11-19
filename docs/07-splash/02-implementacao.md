@@ -88,3 +88,21 @@ Testes novos (`splash-fluxo.test.ts`): regra de montagem (6 casos, incl. "após 
 mostra, mesmo que o /login tenha vindo de F5"); splash presente no painel e no primeiro acesso;
 **ausente** no layout raiz, login, cadastro e convite; sinal de "dados" dentro do Suspense junto
 do conteúdo.
+
+## Correção: aviso do React 19 sobre `<script>` (sem perder o "sem flash")
+
+**Aviso:** "Encountered a script tag while rendering React component…" — vinha do
+`<script>{SCRIPT_SPLASH_INICIO}</script>` dentro do layout do painel (e do primeiro acesso). Na navegação
+login → painel, o React *cria* esse layout no cliente, e scripts criados assim não rodam (daí o aviso).
+
+**Correção (padrão do guia oficial `preventing-flash-before-hydration` do Next 16):**
+- Scripts inline só como **filhos diretos do `<head>` do layout raiz** (`<html suppressHydrationWarning>`):
+  o de **aparência** (claro/escuro) e o **anti-flash da splash** (F5/voltar). Eles vêm no HTML
+  inicial; o React só os reaproveita na hidratação — nunca os cria no cliente.
+- O script que marcava o início da splash foi **eliminado**: o instante em que a splash apareceu,
+  num carregamento completo, é a **1ª pintura de conteúdo** (First Contentful Paint), medida pelo
+  navegador (`inicioDaSplashNoCarregamento`). Sem a medida, conta desde a hidratação (mais tempo, nunca menos).
+- "Carregamento completo × navegação" agora é detectado **por componente**, com `useSyncExternalStore`
+  (`useMontadoNaHidratacao`): durante a hidratação o React usa o snapshot do servidor. Não depende da
+  ordem em que o React hidrata as partes da página.
+- Teste: varre `src/` e falha se aparecer `<script>` fora do `<head>` do layout raiz.

@@ -42,17 +42,29 @@ export const ATRIBUTO_PULAR = "data-splash-pular";
 /** Roda no <head>, ANTES da pintura: em F5/voltar marca o <html> e o CSS esconde a splash (sem piscar). */
 export const SCRIPT_SPLASH_PULAR = `try{var n=performance.getEntriesByType("navigation")[0];if(n&&(n.type==="reload"||n.type==="back_forward"))document.documentElement.setAttribute(${JSON.stringify(ATRIBUTO_PULAR)},"")}catch(e){}`;
 
-/** Roda logo DEPOIS do HTML da splash: marca o instante em que ela apareceu na tela.
- *  Os tempos (mínimo/teto) contam a partir daqui — não do início da navegação —, então um servidor
- *  lento (ex.: banco "acordando") não "come" o tempo de exibição. */
-export const SCRIPT_SPLASH_INICIO = `window.__mmSplashInicio=performance.now()`;
+/**
+ * Instante em que a splash APARECEU num carregamento completo: a primeira pintura de conteúdo
+ * (First Contentful Paint), medida pelo próprio navegador — a splash é o primeiro conteúdo pintado.
+ * Os tempos (mínimo/teto) contam daqui, não do início da navegação: servidor lento não "come" a exibição.
+ * (Antes um <script> inline gravava esse instante; o React 19 avisa sobre <script> criado no cliente.)
+ */
+export function inicioDaSplashNoCarregamento(
+  perf: Pick<Performance, "getEntriesByName" | "now"> | undefined,
+): number | undefined {
+  try {
+    const fcp = perf?.getEntriesByName("first-contentful-paint")[0] ?? perf?.getEntriesByName("first-paint")[0];
+    return fcp && Number.isFinite(fcp.startTime) ? fcp.startTime : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * A splash monta em dois momentos:
- *  - INICIAL: veio no HTML de um carregamento completo (abrir o app já logado). O marcador
- *    `__mmSplashInicio` existe → vale a regra do tipo de navegação (F5/voltar não mostram).
- *  - NAVEGAÇÃO: o painel montou depois de uma navegação interna (ex.: login → Visão Geral).
- *    Não há marcador → sempre mostra.
+ *  - INICIAL: veio no HTML de um carregamento completo (abrir o app já logado) e está sendo
+ *    hidratada → vale a regra do tipo de navegação (F5/voltar não mostram).
+ *  - NAVEGAÇÃO: o painel montou depois de uma navegação interna (ex.: login → Visão Geral),
+ *    com o app já hidratado → sempre mostra.
  */
 export function deveMostrarNaMontagem(montagemInicial: boolean, tipo: TipoNavegacao): boolean {
   return !montagemInicial || deveMostrarSplash(tipo);
@@ -61,7 +73,7 @@ export function deveMostrarNaMontagem(montagemInicial: boolean, tipo: TipoNavega
 /** Evento disparado quando o conteúdo da página do painel terminou de chegar (marco "dados"). */
 export const EVENTO_PAGINA_PRONTA = "mm:pagina-pronta";
 
-/** Tempo decorrido desde que a splash apareceu (ou desde o início, se o marcador não existir). */
+/** Tempo decorrido desde que a splash apareceu (sem a medida, conta desde o início da navegação). */
 export function decorridoDesdeASplash(agora: number, inicio: number | undefined): number {
   return typeof inicio === "number" && Number.isFinite(inicio) && inicio <= agora ? agora - inicio : agora;
 }

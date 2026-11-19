@@ -10,7 +10,6 @@ import { sair } from "@/app/(auth)/actions";
 import { FormCasamento } from "@/components/casamento/form-casamento";
 import { Splash } from "@/components/splash/splash";
 import { SinalPaginaPronta } from "@/components/splash/sinais";
-import { SCRIPT_SPLASH_INICIO } from "@/lib/splash";
 import { criarCasamento } from "./actions";
 
 export const metadata: Metadata = { title: "Bem-vindos · Marry Me" };
@@ -29,7 +28,6 @@ export default async function PrimeiroAcessoPage() {
     <>
     {/* Ainda não há casal: splash só com a marca (spec §7), entre o login e o primeiro acesso. */}
     <Splash estado={{ tipo: "marca" }} />
-    <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH_INICIO }} />
     <main className="mx-auto flex min-h-screen w-full max-w-[440px] flex-col justify-center px-6 py-10">
       <div className="mb-[26px] text-center">
         <div className="font-script text-[44px] leading-none text-accent-texto">Bem-vindos</div>

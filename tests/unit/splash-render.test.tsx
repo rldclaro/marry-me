@@ -48,3 +48,13 @@ describe("Splash (HTML do servidor)", () => {
     expect(fonte(longo)).toBeLessThan(58);
   });
 });
+
+describe("detecção de hidratação (sem <script>)", () => {
+  it("no HTML do servidor a splash se considera 'montada na hidratação' (snapshot do servidor = true)", async () => {
+    const { useMontadoNaHidratacao } = await import("@/components/splash/sinais");
+    function Sonda() {
+      return <span>{String(useMontadoNaHidratacao())}</span>;
+    }
+    expect(renderToStaticMarkup(<Sonda />)).toBe("<span>true</span>");
+  });
+});

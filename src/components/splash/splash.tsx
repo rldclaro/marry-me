@@ -11,14 +11,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ATRIBUTO_PULAR, EVENTO_PAGINA_PRONTA, MAXIMO_MS, MINIMO_MS, MONOGRAMA, ajustarMonograma, calcularProgresso,
-  decorridoDesdeASplash, deveMostrarNaMontagem, larguraEstimadaPorPx, msAteSair, type EstadoSplash, type EtapaCarregamento,
+  decorridoDesdeASplash, deveMostrarNaMontagem, inicioDaSplashNoCarregamento, larguraEstimadaPorPx, msAteSair,
+  type EstadoSplash, type EtapaCarregamento,
 } from "@/lib/splash";
-
-declare global {
-  interface Window {
-    __mmSplashInicio?: number;
-  }
-}
+import { useMontadoNaHidratacao } from "./sinais";
 
 const DURACAO_SAIDA_MS = 500;
 
@@ -132,23 +128,25 @@ export function Splash({ estado }: { estado: EstadoSplash }) {
   const progresso = calcularProgresso(etapas);
   /** Instante (performance.now) em que esta splash apareceu — base do mínimo e do teto. */
   const inicio = useRef<number | null>(null);
+  /** true = esta splash veio no HTML de um carregamento completo (está sendo hidratada). */
+  const montagemInicial = useMontadoNaHidratacao();
 
   // Montagem: decide se mostra, marca o início e passa a ouvir o sinal de "dados" da página.
   // Layout effect: roda antes da pintura e antes dos efeitos da página (o sinal não se perde).
   useLayoutEffectSeguro(() => {
     const marcar = (e: EtapaCarregamento) => setEtapas((s) => (s.has(e) ? s : new Set(s).add(e)));
 
-    // Montagem INICIAL (veio no HTML) tem o marcador; montagem por NAVEGAÇÃO (ex.: após o login) não.
-    const marcador = window.__mmSplashInicio;
-    const montagemInicial = typeof marcador === "number";
-    window.__mmSplashInicio = undefined; // consumido: uma próxima montagem será "por navegação"
+    // Montagem INICIAL = hidratando o HTML de um carregamento completo; senão é por NAVEGAÇÃO (ex.: após o login).
     const tipo = (performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
     document.documentElement.removeAttribute(ATRIBUTO_PULAR);
     if (!deveMostrarNaMontagem(montagemInicial, tipo)) {
       setFase("oculto");
       return;
     }
-    inicio.current = montagemInicial ? (marcador as number) : performance.now();
+    // Início: no carregamento completo, a 1ª pintura (quando a splash apareceu); na navegação, agora.
+    inicio.current = montagemInicial
+      ? (inicioDaSplashNoCarregamento(performance) ?? performance.now())
+      : performance.now();
 
     // Marco "dados": a página do painel avisa quando o conteúdo dela montou.
     const seqBase = window.__mmPaginaProntaSeq ?? 0;
