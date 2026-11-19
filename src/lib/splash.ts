@@ -96,6 +96,12 @@ export interface LayoutMonograma {
   x2: number;
   y2: number;
   altura: number;
+  /**
+   * Largura do CONJUNTO (os dois nomes em cascata + recuo dos dois lados). A caixa com essa largura
+   * é centralizada — assim o monograma fica alinhado com a barra e a marca, não encostado à esquerda.
+   * Nunca passa da largura disponível.
+   */
+  larguraConjunto: number;
 }
 
 /**
@@ -109,5 +115,8 @@ export function ajustarMonograma(largura: number, a1: number, a2: number, m = MO
   const exigido = Math.max(a1, a1 / 2 + a2, 0.0001);
   const fonte = Math.max(m.fonteMinima, Math.min(m.fonteBase, Math.floor((util / exigido) * 10) / 10));
   const y2 = m.recuo + fonte * m.descida;
-  return { fonte, x2: m.recuo + (a1 * fonte) / 2, y2, altura: y2 + fonte * m.alturaLinha };
+  const x2 = m.recuo + (a1 * fonte) / 2;
+  const fimDoConteudo = Math.max(m.recuo + a1 * fonte, x2 + a2 * fonte);
+  const larguraConjunto = Math.min(largura, Math.ceil(fimDoConteudo + m.recuo));
+  return { fonte, x2, y2, altura: y2 + fonte * m.alturaLinha, larguraConjunto };
 }

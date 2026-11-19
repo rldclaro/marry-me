@@ -17,6 +17,15 @@ describe("Splash (HTML do servidor)", () => {
     expect(html).toContain("<svg"); // alianças na ponta da barra
   });
 
+  it("monograma: caixa do conjunto com largura própria, dentro de um contêiner que centraliza", () => {
+    const html = renderToStaticMarkup(<Splash estado={{ tipo: "monograma", nome1: "Bárbara", nome2: "Rildo" }} />);
+    // contêiner (até 300px) centraliza → caixa do conjunto com a largura dos nomes
+    expect(html).toMatch(/<div class="[^"]*w-\[min\(300px,82vw\)\][^"]*justify-center[^"]*"><div data-monograma="true" class="relative flex-none" style="width:\d+px;height:[\d.]+px"/);
+    const largura = Number(/data-monograma="true" class="[^"]*" style="width:(\d+)px/.exec(html)?.[1]);
+    expect(largura).toBeGreaterThan(0);
+    expect(largura).toBeLessThan(300); // menor que o contêiner → sobra dividida dos dois lados
+  });
+
   it("cadastro incompleto: só a marca e o slogan, sem monograma", () => {
     const html = renderToStaticMarkup(<Splash estado={{ tipo: "marca" }} />);
     expect(html).toContain("Marry Me");

@@ -60,26 +60,33 @@ function Monograma({ nome1, nome2, fontesProntas }: { nome1: string; nome2: stri
   }, [fontesProntas, nome1, nome2]);
 
   return (
-    <div
-      ref={caixa}
-      className="relative w-[min(300px,82vw)] overflow-hidden"
-      style={{ height: layout.altura }}
-      aria-label={`${nome1} e ${nome2}`}
-      role="img"
-    >
-      <span
-        ref={span1}
-        className="absolute font-script leading-none whitespace-nowrap text-creme"
-        style={{ left: MONOGRAMA.recuo, top: MONOGRAMA.recuo, fontSize: layout.fonte }}
+    // Caixa externa: só mede o espaço disponível (base do auto-ajuste).
+    // overflow-hidden aqui (no espaço disponível) é a última defesa; a caixa do conjunto não corta
+    // os floreios da caligrafia que passam um pouco da largura medida.
+    <div ref={caixa} className="flex w-[min(300px,82vw)] justify-center overflow-hidden">
+      {/* Caixa do CONJUNTO: exatamente da largura dos dois nomes em cascata, centralizada —
+          alinha o monograma com a barra e a marca. Os nomes mantêm a cascata dentro dela. */}
+      <div
+        data-monograma
+        className="relative flex-none"
+        style={{ width: layout.larguraConjunto, height: layout.altura }}
+        aria-label={`${nome1} e ${nome2}`}
+        role="img"
       >
-        {nome1}
-      </span>
-      <span
-        className="absolute font-script leading-none whitespace-nowrap text-dourado"
-        style={{ left: layout.x2, top: layout.y2, fontSize: layout.fonte }}
-      >
-        {nome2}
-      </span>
+        <span
+          ref={span1}
+          className="absolute font-script leading-none whitespace-nowrap text-creme"
+          style={{ left: MONOGRAMA.recuo, top: MONOGRAMA.recuo, fontSize: layout.fonte }}
+        >
+          {nome1}
+        </span>
+        <span
+          className="absolute font-script leading-none whitespace-nowrap text-dourado"
+          style={{ left: layout.x2, top: layout.y2, fontSize: layout.fonte }}
+        >
+          {nome2}
+        </span>
+      </div>
     </div>
   );
 }

@@ -143,6 +143,33 @@ describe("auto-ajuste do monograma", () => {
     expect(ajustarMonograma(W, est("x".repeat(60)), est("y".repeat(60))).fonte).toBe(MONOGRAMA.fonteMinima);
   });
 
+  it("CENTRALIZAÇÃO: a caixa do conjunto tem a largura real dos nomes (não a largura toda)", () => {
+    const a1 = est("Bárbara");
+    const a2 = est("Rildo");
+    const l = ajustarMonograma(300, a1, a2);
+    const fimDoConteudo = Math.max(MONOGRAMA.recuo + a1 * l.fonte, l.x2 + a2 * l.fonte);
+    // recuo igual dos dois lados → o conjunto, centralizado, fica equilibrado com a barra e a marca
+    expect(l.larguraConjunto).toBe(Math.ceil(fimDoConteudo + MONOGRAMA.recuo));
+    expect(l.larguraConjunto).toBeLessThan(300); // antes, a caixa de 300px deixava sobra só à direita
+  });
+
+  it("PROPRIEDADE: o conjunto contém os dois nomes e nunca passa do espaço disponível", () => {
+    for (let n1 = 1; n1 <= 20; n1++) {
+      for (let n2 = 1; n2 <= 20; n2++) {
+        for (const largura of [200, 252, 300, 360]) {
+          const a1 = est("x".repeat(n1));
+          const a2 = est("y".repeat(n2));
+          const l = ajustarMonograma(largura, a1, a2);
+          expect(l.larguraConjunto).toBeLessThanOrEqual(largura);
+          if (l.fonte > MONOGRAMA.fonteMinima) {
+            expect(l.larguraConjunto + 0.01).toBeGreaterThanOrEqual(MONOGRAMA.recuo + a1 * l.fonte);
+            expect(l.larguraConjunto + 0.01).toBeGreaterThanOrEqual(l.x2 + a2 * l.fonte);
+          }
+        }
+      }
+    }
+  });
+
   it("altura acompanha a fonte (layout não estoura na vertical)", () => {
     const grande = ajustarMonograma(W, est("Ana"), est("Bo"));
     const pequeno = ajustarMonograma(W, est("Maximiliana"), est("Bartholomeu"));
