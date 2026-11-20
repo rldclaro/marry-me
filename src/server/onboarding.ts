@@ -1,7 +1,8 @@
-// Primeiro acesso: cria o Casamento (com o checklist padrão) e torna o usuário OWNER.
+// Primeiro acesso: cria o Casamento (com checklist e necessidades padrão) e torna o usuário OWNER.
 // Só para quem ainda não tem casamento.
 import type { DbClient } from "./db.ts";
 import { semearChecklist } from "./checklist/semear.ts";
+import { semearNecessidades } from "./necessidades/semear.ts";
 import type { DadosCasamento } from "../lib/casamento-form.ts";
 import { civilParaDate } from "../lib/datas.ts";
 
@@ -22,7 +23,8 @@ export async function criarCasamentoInicial(db: DbClient, userId: string, dados:
     },
     select: { id: true },
   });
-  // Checklist já nasce com o template padrão (Etapa 9), na mesma transação.
+  // Checklist (Etapa 9) e catálogo de necessidades (Etapa 11) já nascem com o padrão, na mesma transação.
   await semearChecklist(db, casamento.id);
+  await semearNecessidades(db, casamento.id);
   return { ok: true, casamentoId: casamento.id };
 }

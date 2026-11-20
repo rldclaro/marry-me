@@ -3,6 +3,8 @@
 import type { DbClient } from "../db.ts";
 import type { CasamentoAtual } from "../tenant.ts";
 import type { DadosConvidado } from "../../lib/convidados/formulario.ts";
+import type { EntradaCsv } from "../../lib/convidados/csv.ts";
+import { separarDuplicados, type Duplicado } from "../../lib/convidados/duplicados.ts";
 
 const CAMPOS = {
   id: true,
@@ -39,9 +41,19 @@ export async function removerConvidado(db: DbClient, ctx: CasamentoAtual, convid
   return r.count === 1;
 }
 
-/** Importação (CSV): grava todos de uma vez, cada um com o casamentoId do contexto. Retorna quantos entraram. */
-export async function importarConvidados(db: DbClient, ctx: CasamentoAtual, lista: ReadonlyArray<DadosConvidado>): Promise<number> {
-  if (lista.length === 0) return 0;
-  const r = await db.convidado.createMany({ data: lista.map((d) => ({ ...d, casamentoId: ctx.casamentoId })) });
-  return r?.count ?? lista.length;
+/**
+ * Importação (CSV): pula os duplicados (mesmo nome + grupo já na lista, ou repetidos no arquivo) e grava
+ * o resto de uma vez, cada um com o casamentoId do contexto. Chame dentro de uma transação (lê e grava).
+ */
+export async function importarConvidados(
+  db: DbClient,
+  ctx: CasamentoAtual,
+  entradas: ReadonlyArray<EntradaCsv>,
+): Promise<{ importados: number; duplicados: Duplicado[] }> {
+  if (entradas.length === 0) return { importados: 0, duplicados: [] };
+  const existentes = await db.convidado.findMany({ where: { casamentoId: ctx.casamentoId }, select: { nome: true, grupo: true } });
+  const { novas, duplicados } = separarDuplicados(entradas, existentes ?? []);
+  if (novas.length === 0) return { importados: 0, duplicados };
+  const r = await db.convidado.createMany({ data: novas.map((e) => ({ ...e.dados, casamentoId: ctx.casamentoId })) });
+  return { importados: r?.count ?? novas.length, duplicados };
 }

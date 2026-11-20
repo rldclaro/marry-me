@@ -1,4 +1,4 @@
-// Detalhe do contrato: resumo, termos, parcelas (marcar como pago), editar e excluir.
+// Detalhe do contrato: resumo, termos, parcelas (marcar como pago), inclusos, editar e excluir.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +13,9 @@ import { Cabecalho } from "@/components/shell/cabecalho";
 import { BarraProgresso } from "@/components/contratos/barra-progresso";
 import { LinhaParcela } from "@/components/contratos/linha-parcela";
 import { BotaoExcluirContrato } from "@/components/contratos/botao-excluir";
+import { Inclusos } from "@/components/contratos/inclusos";
+import { listarInclusosDoContrato, listarNecessidades } from "@/server/dados/necessidades";
+import { statusDerivado } from "@/lib/necessidades/progresso";
 
 export const metadata: Metadata = { title: "Contrato · Marry Me" };
 
@@ -28,8 +31,13 @@ function Kpi({ rotulo, valor, className }: { rotulo: string; valor: string; clas
 export default async function ContratoPage({ params }: { params: Promise<{ id: string }> }) {
   const { ctx } = await exigirContextoDaPagina();
   const { id } = await params;
-  const c = await obterContratoComParcelas(prisma, ctx, id);
+  const [c, inclusos, necessidades] = await Promise.all([
+    obterContratoComParcelas(prisma, ctx, id),
+    listarInclusosDoContrato(prisma, ctx, id),
+    listarNecessidades(prisma, ctx),
+  ]);
   if (!c) notFound();
+  const opcoes = necessidades.map((n) => ({ id: n.id, nome: n.nome, coberta: statusDerivado(n) === "COBERTO" }));
 
   const categoria = INFO_CATEGORIA[c.categoria as CategoriaContrato];
   const parcelas = c.parcelas.map((p) => ({ ...p, valor: p.valor.toString(), vencimento: dateParaCivil(p.vencimento) }));
@@ -87,6 +95,8 @@ export default async function ContratoPage({ params }: { params: Promise<{ id: s
           ))}
         </div>
       )}
+
+      <Inclusos contratoId={c.id} categoriaContrato={c.categoria as CategoriaContrato} itens={inclusos} opcoes={opcoes} />
 
       <div className="mt-10 border-t border-divisor pt-5">
         <BotaoExcluirContrato id={c.id} fornecedor={c.fornecedor} />

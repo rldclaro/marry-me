@@ -32,7 +32,7 @@
 2. `interpretarCsvConvidados` separa as linhas que viram convidados das ignoradas (com o número da linha e o motivo).
 3. `importarConvidados` grava tudo num único `createMany` e devolve o resumo da tela: importados × ignorados, mais as linhas vazias puladas.
 
-Os importados **se somam** aos que já existem. Importar o mesmo arquivo duas vezes duplica a lista; não há detecção de duplicados.
+Os importados **se somam** aos que já existem, mas **duplicados não entram**. Duplicado é o mesmo **nome + grupo**, sem diferenciar maiúsculas, acentos e espaços (ver `src/lib/convidados/duplicados.ts`). Ele pode já estar na lista do casamento ou se repetir no próprio arquivo; nesse caso, fica só a 1ª ocorrência. Cada duplicado aparece no resumo com a linha e o motivo. Assim, importar o mesmo arquivo duas vezes não muda nada. A mesma pessoa em **outro grupo** conta como outro convidado.
 
 ## Navegação
 

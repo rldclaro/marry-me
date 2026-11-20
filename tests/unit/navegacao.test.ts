@@ -7,15 +7,15 @@ const APP = join(process.cwd(), "src", "app", "(app)");
 const arquivoDaRota = (href: string) => join(APP, ...href.split("/").filter(Boolean), "page.tsx");
 
 describe("navegação — itens (spec seção 8 + mockups)", () => {
-  it("desktop: Visão Geral, Contratos, Vencimentos, Convidados, Checklist, Categorias, Configurações", () => {
+  it("desktop: Visão Geral, Contratos, Vencimentos, Convidados, Checklist, Necessidades, Categorias, Configurações", () => {
     expect(ITENS_DESKTOP.map((i) => i.rotulo)).toEqual([
-      "Visão Geral", "Contratos", "Vencimentos", "Convidados", "Checklist", "Categorias", "Configurações",
+      "Visão Geral", "Contratos", "Vencimentos", "Convidados", "Checklist", "Necessidades", "Categorias", "Configurações",
     ]);
   });
 
-  it("mobile: Início, Contratos, Vencimentos, Convidados + Mais (Checklist, Categorias, Configurações)", () => {
+  it("mobile: Início, Contratos, Vencimentos, Convidados + Mais (Checklist, Necessidades, Categorias, Configurações)", () => {
     expect(ITENS_MOBILE.map((i) => i.rotulo)).toEqual(["Início", "Contratos", "Vencimentos", "Convidados"]);
-    expect(ITENS_MAIS.map((i) => i.rotulo)).toEqual(["Checklist", "Categorias", "Configurações"]);
+    expect(ITENS_MAIS.map((i) => i.rotulo)).toEqual(["Checklist", "Necessidades", "Categorias", "Configurações"]);
   });
 
   it("mobile + Mais alcança TODAS as telas da sidebar (nada fica sem caminho no celular)", () => {
@@ -27,15 +27,16 @@ describe("navegação — itens (spec seção 8 + mockups)", () => {
     ["/checklist", true],
     ["/configuracoes/casal", true],
     ["/categorias", true],
+    ["/necessidades", true],
     ["/convidados", false],
     ["/", false],
   ])("Mais destacado em %s? %s", (pathname, esperado) => {
     expect(maisAtivo(pathname)).toBe(esperado);
   });
 
-  it("Necessidades aparece só como 'Em breve' (Fase 2), sem rota", () => {
-    expect(ITENS_EM_BREVE.map((i) => i.rotulo)).toEqual(["Necessidades"]);
-    expect(existsSync(join(APP, "necessidades"))).toBe(false);
+  it("Necessidades saiu do 'Em breve' (Etapa 11): agora é tela de verdade", () => {
+    expect(ITENS_EM_BREVE).toEqual([]);
+    expect(existsSync(join(APP, "necessidades", "page.tsx"))).toBe(true);
   });
 
   it.each([...new Set([...ITENS_DESKTOP, ...ITENS_MOBILE, ...ITENS_MAIS].map((i) => i.href))])("a rota %s tem página", (href) => {

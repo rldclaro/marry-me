@@ -28,16 +28,28 @@ const migrationSql = readdirSync(migrationsDir, { withFileTypes: true })
   .join("\n");
 
 describe("schema — escopo (Fase 1 + Checklist + Convidados)", () => {
-  it("tem exatamente os models da Fase 1 (+ Convite, Etapa 6; Tarefa, Etapa 9; Convidado, Etapa 10)", () => {
+  it("tem exatamente os models (Fase 1 + Convite; Tarefa, Convidado, Necessidade e ItemIncluso da Fase 2)", () => {
     expect(models.map((m) => m.name).sort()).toEqual(
-      ["Casamento", "Contrato", "Convidado", "Convite", "Membership", "Parcela", "Tarefa", "User"].sort(),
+      ["Casamento", "Contrato", "Convidado", "Convite", "ItemIncluso", "Membership", "Necessidade", "Parcela", "Tarefa", "User"].sort(),
     );
   });
 
-  it("NÃO contém Necessidades/Inclusos (ainda não implementados)", () => {
-    const nomes = models.map((m) => m.name);
-    for (const fase2 of ["Necessidade", "ItemIncluso"]) expect(nomes).not.toContain(fase2);
-    expect(migrationSql).not.toMatch(/"Necessidade"|"ItemIncluso"/);
+  it("Necessidade pertence ao Casamento; ItemIncluso pertence ao Contrato e pode cobrir uma Necessidade", () => {
+    expect(campo("Necessidade", "casamento").relationFromFields).toEqual(["casamentoId"]);
+    expect(campo("Necessidade", "categoria").isRequired).toBe(false);
+    expect(campo("Necessidade", "categoria").type).toBe("Categoria");
+    expect(campo("Necessidade", "status").default).toBe("ABERTO");
+    expect(enums.find((e) => e.name === "StatusNecessidade")?.values.map((v) => v.name)).toEqual(["ABERTO", "COBERTO"]);
+    expect(campo("ItemIncluso", "contrato").relationFromFields).toEqual(["contratoId"]);
+    expect(campo("ItemIncluso", "necessidade").relationFromFields).toEqual(["necessidadeId"]);
+    for (const f of ["necessidadeId", "categoria", "quantidade"]) expect(campo("ItemIncluso", f).isRequired).toBe(false);
+    expect(model("ItemIncluso").fields.filter((f) => f.kind !== "object").map((f) => f.name).sort()).toEqual(
+      ["categoria", "contratoId", "descricao", "id", "necessidadeId", "quantidade"].sort(),
+    );
+    expect(migrationSql).toContain(`CREATE INDEX "Necessidade_casamentoId_idx" ON "Necessidade"("casamentoId")`);
+    expect(migrationSql).toContain(`CREATE INDEX "ItemIncluso_contratoId_idx" ON "ItemIncluso"("contratoId")`);
+    expect(migrationSql).toMatch(/"ItemIncluso_contratoId_fkey".*ON DELETE CASCADE/); // contrato removido → inclusos vão junto
+    expect(migrationSql).toMatch(/"ItemIncluso_necessidadeId_fkey".*ON DELETE SET NULL/); // necessidade removida → item fica, sem vínculo
   });
 });
 
@@ -139,11 +151,13 @@ describe("schema — tenant-aware (Casamento é o dono)", () => {
   it.each([
     ["20261119180000_checklist", "Tarefa"],
     ["20261120090000_convidados", "Convidado"],
-  ])("migração %s é ADITIVA (só cria %s; não altera nem apaga tabelas existentes)", (pasta, tabela) => {
+    ["20261120150000_necessidades_inclusos", "Necessidade|ItemIncluso"],
+  ])("migração %s é ADITIVA (só cria %s; não altera nem apaga tabelas existentes)", (pasta, tabelas) => {
     const sql = readFileSync(join(migrationsDir, pasta, "migration.sql"), "utf8");
+    const novas = tabelas.split("|");
     expect(sql).not.toMatch(/\bDROP\b|\bTRUNCATE\b|DELETE\s+FROM|^\s*UPDATE\b/im);
-    for (const alter of sql.match(/ALTER TABLE "\w+"/g) ?? []) expect(alter).toBe(`ALTER TABLE "${tabela}"`);
-    expect(sql).toContain(`CREATE TABLE "${tabela}"`);
+    for (const alter of sql.match(/ALTER TABLE "\w+"/g) ?? []) expect(novas.map((t) => `ALTER TABLE "${t}"`)).toContain(alter);
+    for (const t of novas) expect(sql).toContain(`CREATE TABLE "${t}"`);
   });
 
   it("Convidado (Etapa 10): pertence a um Casamento; quantidade 1, PENDENTE e não presente por padrão", () => {

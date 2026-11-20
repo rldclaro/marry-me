@@ -17,7 +17,9 @@ Convidado { id, casamentoId, nome, grupo, quantidade = 1, status = PENDENTE, mes
 ```
 custo total do casamento = soma do valor total dos contratos (o mesmo "custo real" da Visão Geral)
 
-custo por pessoa (principal)   = custo total ÷ TODAS as pessoas    → planejamento
+pessoas previstas = pendentes + confirmados   (RECUSADOS ficam fora de todas as contas)
+
+custo por pessoa (principal)   = custo total ÷ pessoas previstas  → planejamento
 custo por confirmado (secund.) = custo total ÷ pessoas CONFIRMADAS → quanto cada presença confirmada "custa"
 ```
 
@@ -28,7 +30,7 @@ custo por confirmado (secund.) = custo total ÷ pessoas CONFIRMADAS → quanto c
 ## 3. Custo por grupo
 
 ```
-custo do grupo = custo total × pessoas do grupo ÷ total de pessoas
+custo do grupo = custo total × pessoas previstas do grupo ÷ pessoas previstas
 ```
 
 Isso é o mesmo que `custo por pessoa × pessoas do grupo`, só que sem arredondar o valor por pessoa antes de multiplicar.

@@ -7,6 +7,7 @@ import { exigirCasamentoAtual } from "@/server/tenant";
 import { atualizarConvidado, criarConvidado, importarConvidados, removerConvidado } from "@/server/dados/convidados";
 import { interpretarConvidadoForm, lerFormConvidado, type CampoConvidado, type ConvidadoFormValores } from "@/lib/convidados/formulario";
 import { MAX_BYTES_CSV, interpretarCsvConvidados, type LinhaIgnorada } from "@/lib/convidados/csv";
+import type { Duplicado } from "@/lib/convidados/duplicados";
 
 async function contexto() {
   return exigirCasamentoAtual(await auth());
@@ -47,10 +48,10 @@ export async function excluirConvidado(id: string): Promise<void> {
 
 export type EstadoImportacao =
   | { erro: string }
-  | { importados: number; ignoradas: LinhaIgnorada[]; vazias: number; quando: number }
+  | { importados: number; ignoradas: LinhaIgnorada[]; duplicados: Duplicado[]; vazias: number; quando: number }
   | undefined;
 
-/** Importa um CSV (nome, grupo, quantidade, status). Linhas inválidas são ignoradas e listadas no resumo. */
+/** Importa um CSV (nome, grupo, quantidade, status). Inválidas e duplicadas (nome + grupo) não entram e são listadas no resumo. */
 export async function importarCsv(_prev: EstadoImportacao, fd: FormData): Promise<EstadoImportacao> {
   const ctx = await contexto();
   const arquivo = fd.get("arquivo");
@@ -60,7 +61,7 @@ export async function importarCsv(_prev: EstadoImportacao, fd: FormData): Promis
   const r = interpretarCsvConvidados(await arquivo.text());
   if (!r.ok) return { erro: r.erro };
 
-  const importados = await importarConvidados(prisma, ctx, r.convidados);
+  const { importados, duplicados } = await prisma.$transaction((tx) => importarConvidados(tx, ctx, r.convidados));
   revalidar();
-  return { importados, ignoradas: r.ignoradas, vazias: r.vazias, quando: Date.now() };
+  return { importados, ignoradas: r.ignoradas, duplicados, vazias: r.vazias, quando: Date.now() };
 }

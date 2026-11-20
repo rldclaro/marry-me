@@ -68,7 +68,7 @@ describe("convidados (Neon, rollback)", () => {
       const csv = interpretarCsvConvidados("nome;grupo;quantidade;status\nAna;Amigos;2;confirmado\n;Amigos;1;\nBia;Família;3;\n");
       if (!csv.ok) throw new Error(csv.erro);
       expect(csv.ignoradas).toHaveLength(1);
-      expect(await importarConvidados(tx, A, csv.convidados)).toBe(2);
+      expect(await importarConvidados(tx, A, csv.convidados)).toEqual({ importados: 2, duplicados: [] });
 
       const { resumo } = await carregarConvidados(tx, A);
       expect(resumo).toMatchObject({ pessoas: 5, confirmados: 2 });
@@ -82,6 +82,25 @@ describe("convidados (Neon, rollback)", () => {
 
       expect(await listarConvidados(tx, B)).toEqual([]);
       expect(await tx.convidado.count({ where: { casamentoId: B.casamentoId } })).toBe(0);
+    });
+  });
+
+  it("importar o MESMO arquivo de novo não duplica; um nome+grupo do OUTRO casamento não conta como duplicado", async () => {
+    await emTransacaoDesfeita(async (tx) => {
+      const A = await casal(tx, "A");
+      const B = await casal(tx, "B");
+      await criarConvidado(tx, B, dados("Ana", "Amigos"));
+      const csv = interpretarCsvConvidados("nome,grupo\nAna,Amigos\nBia,Amigos\nbia,AMIGOS\n");
+      if (!csv.ok) throw new Error(csv.erro);
+
+      const primeira = await importarConvidados(tx, A, csv.convidados);
+      expect(primeira.importados).toBe(2); // Ana do B não bloqueia a Ana do A
+      expect(primeira.duplicados).toEqual([{ linha: 4, nome: "bia", grupo: "AMIGOS", motivo: "repetido-no-arquivo" }]);
+
+      const segunda = await importarConvidados(tx, A, csv.convidados);
+      expect(segunda.importados).toBe(0);
+      expect(segunda.duplicados.map((d) => d.motivo)).toEqual(["ja-na-lista", "ja-na-lista", "ja-na-lista"]);
+      expect((await listarConvidados(tx, A)).map((c) => c.nome).sort()).toEqual(["Ana", "Bia"]);
     });
   });
 

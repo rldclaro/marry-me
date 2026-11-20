@@ -8,6 +8,8 @@ import * as escritaContratos from "@/server/dados/contratos-escrita";
 import * as dadosConvites from "@/server/dados/convites";
 import * as dadosTarefas from "@/server/dados/tarefas";
 import * as dadosConvidados from "@/server/dados/convidados";
+import * as dadosNecessidades from "@/server/dados/necessidades";
+import type { DadosIncluso } from "@/lib/necessidades/formulario";
 import type { DadosConvidado } from "@/lib/convidados/formulario";
 import type { DadosContrato } from "@/lib/contratos/formulario";
 import { dbGravador } from "./_fakes";
@@ -49,6 +51,10 @@ const contratoExistente = {
 
 const convidado: DadosConvidado = { nome: "Família Silva", grupo: "Pais da noiva", quantidade: 4, status: "CONFIRMADO", mesa: null, observacao: null, presente: false };
 
+const incluso: DadosIncluso = { descricao: "Mesas e cadeiras", categoria: "ESPACO", quantidade: 150, necessidadeId: "NEC_X" };
+/** Respostas para os fluxos de inclusos: o contrato e a necessidade existem no casamento do contexto. */
+const existe = { "contrato.findFirst": { id: "CONTRATO_X" }, "necessidade.findFirst": { id: "NEC_X" } };
+
 const casos: Array<[string, (db: any) => Promise<unknown>, Record<string, unknown>?]> = [
   ["obterCasamento", (db) => dadosCasamento.obterCasamento(db, ctx)],
   ["listarMembros", (db) => dadosCasamento.listarMembros(db, ctx)],
@@ -79,7 +85,16 @@ const casos: Array<[string, (db: any) => Promise<unknown>, Record<string, unknow
   ["criarConvidado", (db) => dadosConvidados.criarConvidado(db, ctx, convidado)],
   ["atualizarConvidado", (db) => dadosConvidados.atualizarConvidado(db, ctx, "CONVIDADO_X", convidado)],
   ["removerConvidado", (db) => dadosConvidados.removerConvidado(db, ctx, "CONVIDADO_X")],
-  ["importarConvidados", (db) => dadosConvidados.importarConvidados(db, ctx, [convidado, { ...convidado, nome: "Outro" }])],
+  ["listarNecessidades", (db) => dadosNecessidades.listarNecessidades(db, ctx)],
+  ["criarNecessidade", (db) => dadosNecessidades.criarNecessidade(db, ctx, { nome: "Som", categoria: "MUSICA" })],
+  ["atualizarNecessidade", (db) => dadosNecessidades.atualizarNecessidade(db, ctx, "NEC_X", { nome: "Som", categoria: null })],
+  ["removerNecessidade", (db) => dadosNecessidades.removerNecessidade(db, ctx, "NEC_X")],
+  ["sincronizarStatusNecessidades", (db) => dadosNecessidades.sincronizarStatusNecessidades(db, ctx)],
+  ["listarInclusosDoContrato", (db) => dadosNecessidades.listarInclusosDoContrato(db, ctx, "CONTRATO_X")],
+  ["criarIncluso", (db) => dadosNecessidades.criarIncluso(db, ctx, "CONTRATO_X", incluso), existe],
+  ["atualizarIncluso", (db) => dadosNecessidades.atualizarIncluso(db, ctx, "ITEM_X", incluso), existe],
+  ["removerIncluso", (db) => dadosNecessidades.removerIncluso(db, ctx, "ITEM_X")],
+  ["importarConvidados", (db) => dadosConvidados.importarConvidados(db, ctx, [{ linha: 2, dados: convidado }, { linha: 3, dados: { ...convidado, nome: "Outro" } }])],
 ];
 
 describe("camada de dados — escopo por casamentoId", () => {
@@ -87,7 +102,15 @@ describe("camada de dados — escopo por casamentoId", () => {
     const { db, chamadas } = dbGravador(respostas);
     await fn(db);
     expect(chamadas.length).toBeGreaterThan(0);
+    // ItemIncluso não tem casamentoId: só pode ser CRIADO num contrato já conferido como do casamento do contexto.
+    const contratosConferidos = new Set(
+      chamadas.filter((c) => c.model === "contrato" && c.metodo === "findFirst" && c.args.where.casamentoId === ctx.casamentoId).map((c) => c.args.where.id),
+    );
     for (const c of chamadas) {
+      if (c.model === "itemIncluso" && c.metodo === "create") {
+        expect(contratosConferidos.has(c.args.data.contratoId), "itemIncluso.create em contrato conferido").toBe(true);
+        continue;
+      }
       expect(filtraPorCasamento(c.args, c.model, c.metodo), `${c.model}.${c.metodo}`).toBe(true);
     }
   });
@@ -116,7 +139,7 @@ describe("camada de dados — escopo por casamentoId", () => {
   });
 
   it("todas as funções exportadas da camada de dados estão cobertas por este teste", () => {
-    const exportadas = [dadosCasamento, dadosContratos, escritaContratos, dadosConvites, dadosTarefas, dadosConvidados]
+    const exportadas = [dadosCasamento, dadosContratos, escritaContratos, dadosConvites, dadosTarefas, dadosConvidados, dadosNecessidades]
       .flatMap((m) => Object.entries(m).filter(([, v]) => typeof v === "function").map(([k]) => k))
       .sort();
     const cobertas = [...new Set(casos.map(([n]) => n.split(" ")[0]))].sort();
@@ -181,15 +204,62 @@ describe("convidados — escritas por id e importação", () => {
     const { db, chamadas } = dbGravador({ "convidado.createMany": { count: 1 } });
     const intruso = { ...convidado, casamentoId: "CASAMENTO_B" } as DadosConvidado;
     await dadosConvidados.criarConvidado(db, ctx, intruso);
-    await dadosConvidados.importarConvidados(db, ctx, [intruso]);
+    await dadosConvidados.importarConvidados(db, ctx, [{ linha: 2, dados: intruso }]);
     expect(chamadas[0].args.data.casamentoId).toBe("CASAMENTO_A");
-    expect(chamadas[1].args.data[0].casamentoId).toBe("CASAMENTO_A");
+    expect(chamadas[1].args.where).toEqual({ casamentoId: "CASAMENTO_A" }); // duplicados: só a lista DESTE casamento
+    expect(chamadas[2].args.data[0].casamentoId).toBe("CASAMENTO_A");
   });
 
   it("importar lista vazia não toca no banco", async () => {
     const { db, chamadas } = dbGravador();
-    expect(await dadosConvidados.importarConvidados(db, ctx, [])).toBe(0);
+    expect(await dadosConvidados.importarConvidados(db, ctx, [])).toEqual({ importados: 0, duplicados: [] });
     expect(chamadas).toEqual([]);
+  });
+});
+
+describe("necessidades e inclusos — regras de escopo", () => {
+  it("vincular a uma necessidade de OUTRO casamento → NECESSIDADE_NAO_ENCONTRADA, nada é gravado", async () => {
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": { id: "CONTRATO_X" }, "necessidade.findFirst": null });
+    expect(await dadosNecessidades.criarIncluso(db, ctx, "CONTRATO_X", { ...incluso, necessidadeId: "NEC_DO_B" })).toEqual({ ok: false, motivo: "NECESSIDADE_NAO_ENCONTRADA" });
+    expect(await dadosNecessidades.atualizarIncluso(db, ctx, "ITEM_X", { ...incluso, necessidadeId: "NEC_DO_B" })).toEqual({ ok: false, motivo: "NECESSIDADE_NAO_ENCONTRADA" });
+    expect(chamadas.filter((c) => c.metodo !== "findFirst")).toEqual([]);
+    expect(chamadas.find((c) => c.model === "necessidade")!.args.where).toEqual({ id: "NEC_DO_B", casamentoId: "CASAMENTO_A" });
+  });
+
+  it("incluir item em contrato de OUTRO casamento → CONTRATO_NAO_ENCONTRADO", async () => {
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": null });
+    expect(await dadosNecessidades.criarIncluso(db, ctx, "CONTRATO_DO_B", incluso)).toEqual({ ok: false, motivo: "CONTRATO_NAO_ENCONTRADO" });
+    expect(chamadas.map((c) => `${c.model}.${c.metodo}`)).toEqual(["contrato.findFirst"]);
+  });
+
+  it("sem vínculo (necessidadeId null) não consulta necessidade", async () => {
+    const { db, chamadas } = dbGravador({ "contrato.findFirst": { id: "CONTRATO_X" } });
+    expect(await dadosNecessidades.criarIncluso(db, ctx, "CONTRATO_X", { ...incluso, necessidadeId: null })).toEqual({ ok: true });
+    expect(chamadas.some((c) => c.model === "necessidade" && c.metodo === "findFirst")).toBe(false);
+  });
+
+  it("toda escrita de item ressincroniza o status (COBERTO se há vínculo, ABERTO se não há) — só neste casamento", async () => {
+    for (const fn of [
+      (db: any) => dadosNecessidades.criarIncluso(db, ctx, "CONTRATO_X", incluso),
+      (db: any) => dadosNecessidades.atualizarIncluso(db, ctx, "ITEM_X", incluso),
+      (db: any) => dadosNecessidades.removerIncluso(db, ctx, "ITEM_X"),
+    ]) {
+      const { db, chamadas } = dbGravador(existe);
+      await fn(db);
+      const sync = chamadas.filter((c) => c.model === "necessidade" && c.metodo === "updateMany").map((c) => c.args);
+      expect(sync).toEqual([
+        { where: { casamentoId: "CASAMENTO_A", status: "ABERTO", inclusos: { some: {} } }, data: { status: "COBERTO" } },
+        { where: { casamentoId: "CASAMENTO_A", status: "COBERTO", inclusos: { none: {} } }, data: { status: "ABERTO" } },
+      ]);
+    }
+  });
+
+  it("item não encontrado (de outro casamento) não ressincroniza nada", async () => {
+    const { db, chamadas } = dbGravador({ "itemIncluso.deleteMany": { count: 0 }, "itemIncluso.updateMany": { count: 0 } });
+    expect(await dadosNecessidades.removerIncluso(db, ctx, "ITEM_B")).toBe(false);
+    expect(await dadosNecessidades.atualizarIncluso(db, ctx, "ITEM_B", { ...incluso, necessidadeId: null })).toEqual({ ok: false, motivo: "ITEM_NAO_ENCONTRADO" });
+    expect(chamadas.map((c) => `${c.model}.${c.metodo}`)).toEqual(["itemIncluso.deleteMany", "itemIncluso.updateMany"]);
+    expect(chamadas[0].args.where).toEqual({ id: "ITEM_B", contrato: { casamentoId: "CASAMENTO_A" } });
   });
 });
 

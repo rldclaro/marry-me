@@ -19,6 +19,7 @@
     "db:seed": "prisma db seed",
     "usuario:acesso": "node --env-file=.env prisma/definir-acesso.ts",
     "checklist:popular": "node --env-file=.env prisma/popular-checklist.ts",
+    "necessidades:popular": "node --env-file=.env prisma/popular-necessidades.ts",
     "tokens": "node scripts/gerar-tokens.ts",
     "postinstall": "prisma generate"
   },

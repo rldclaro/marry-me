@@ -16,13 +16,18 @@ function Kpi({ rotulo, valor, children }: { rotulo: string; valor: string; child
 const porPessoa = (v: ResumoConvidados["custoPorPessoa"]) => (v ? formatarBRL(v.toDecimalPlaces(0)) : "—");
 
 export function KpisConvidados({ resumo }: { resumo: ResumoConvidados }) {
-  const { pessoas, confirmados, custoTotal, custoPorPessoa, custoPorConfirmado } = resumo;
+  const { pessoas, confirmados, recusados, custoTotal, custoPorPessoa, custoPorConfirmado } = resumo;
   return (
     <div className="grid grid-cols-2 gap-3">
       <Kpi rotulo="Pessoas" valor={String(pessoas)}>
-        <span className="text-pago">
+        <p className="text-pago">
           {confirmados} {confirmados === 1 ? "confirmado" : "confirmados"}
-        </span>
+        </p>
+        {recusados > 0 && (
+          <p className="mt-0.5 text-suave">
+            {recusados} {recusados === 1 ? "recusou" : "recusaram"} (fora da conta)
+          </p>
+        )}
       </Kpi>
       <Kpi rotulo="Custo por pessoa" valor={porPessoa(custoPorPessoa)}>
         {pessoas > 0 ? (

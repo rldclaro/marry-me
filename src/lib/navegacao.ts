@@ -15,14 +15,13 @@ export const ITENS_DESKTOP: readonly ItemNav[] = [
   { rotulo: "Vencimentos", href: "/vencimentos", icone: "vencimentos" },
   { rotulo: "Convidados", href: "/convidados", icone: "convidados" },
   { rotulo: "Checklist", href: "/checklist", icone: "checklist" },
+  { rotulo: "Necessidades", href: "/necessidades", icone: "necessidades" },
   { rotulo: "Categorias", href: "/categorias", icone: "categorias" },
   { rotulo: "Configurações", href: "/configuracoes", icone: "configuracoes" },
 ];
 
 /** Itens "Em breve" da sidebar — só visuais, sem rota. */
-export const ITENS_EM_BREVE: readonly { rotulo: string; icone: IconeNav; selo: string }[] = [
-  { rotulo: "Necessidades", icone: "necessidades", selo: "Fase 2" },
-];
+export const ITENS_EM_BREVE: readonly { rotulo: string; icone: IconeNav; selo: string }[] = [];
 
 /** Abas do rodapé (mobile) — docs/mockups/convidados.html: 4 abas + "Mais". */
 export const ITENS_MOBILE: readonly ItemNav[] = [
@@ -35,6 +34,7 @@ export const ITENS_MOBILE: readonly ItemNav[] = [
 /** O que abre no "Mais" (mobile). */
 export const ITENS_MAIS: readonly ItemNav[] = [
   { rotulo: "Checklist", href: "/checklist", icone: "checklist" },
+  { rotulo: "Necessidades", href: "/necessidades", icone: "necessidades" },
   { rotulo: "Categorias", href: "/categorias", icone: "categorias" },
   { rotulo: "Configurações", href: "/configuracoes", icone: "configuracoes" },
 ];

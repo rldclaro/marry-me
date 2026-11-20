@@ -87,8 +87,11 @@ const COLUNAS: Record<string, "nome" | "grupo" | "quantidade" | "status"> = {
 
 export type LinhaIgnorada = { linha: number; motivo: string };
 
+/** Convidado válido lido do arquivo, com a linha de origem (para o resumo de duplicados). */
+export type EntradaCsv = { linha: number; dados: DadosConvidado };
+
 export type ResultadoCsv =
-  | { ok: true; convidados: DadosConvidado[]; ignoradas: LinhaIgnorada[]; vazias: number }
+  | { ok: true; convidados: EntradaCsv[]; ignoradas: LinhaIgnorada[]; vazias: number }
   | { ok: false; erro: string };
 
 /** Interpreta o arquivo inteiro: quais linhas viram convidados e por que as outras foram ignoradas. */
@@ -112,7 +115,7 @@ export function interpretarCsvConvidados(texto: string): ResultadoCsv {
   const naoVazias = dados.filter((r) => !ehVazio(r.celulas));
   if (naoVazias.length > MAX_LINHAS_CSV) return { ok: false, erro: `Máximo de ${MAX_LINHAS_CSV} convidados por arquivo.` };
 
-  const convidados: DadosConvidado[] = [];
+  const convidados: EntradaCsv[] = [];
   const ignoradas: LinhaIgnorada[] = [];
   const celula = (r: string[], i: number | undefined) => (i === undefined ? "" : (r[i] ?? ""));
 
@@ -132,7 +135,7 @@ export function interpretarCsvConvidados(texto: string): ResultadoCsv {
       observacao: "",
       presente: false,
     });
-    if (v.ok) convidados.push(v.dados);
+    if (v.ok) convidados.push({ linha: r.linha, dados: v.dados });
     else {
       const [campo, msg] = Object.entries(v.erros)[0] ?? ["", "linha inválida"];
       ignoradas.push({ linha: r.linha, motivo: `${campo}: ${msg}` });

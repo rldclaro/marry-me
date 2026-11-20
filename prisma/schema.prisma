@@ -1,4 +1,4 @@
-// Marry Me — schema Prisma (Fase 1 + Fase 2: Checklist e Convidados)
+// Marry Me — schema Prisma (Fase 1 + Fase 2: Checklist, Convidados, Necessidades e Inclusos)
 // Spec: docs/00-spec.md, seção 3.
 // Regras: Casamento é o tenant; dinheiro sempre Decimal(12,2).
 
@@ -50,6 +50,13 @@ enum StatusConvidado {
   RECUSADO
 }
 
+/// Necessidade em aberto (lacuna) ou coberta por algum item incluso de um contrato (Etapa 11).
+/// É DERIVADO: COBERTO ⇔ existe ItemIncluso vinculado. O app sincroniza esta coluna a cada mudança de vínculo.
+enum StatusNecessidade {
+  ABERTO
+  COBERTO
+}
+
 /// Cor de destaque (accent) do casal — presets do mockup configuracoes.html.
 enum Tema {
   ROSE
@@ -83,6 +90,7 @@ model Casamento {
   convites           Convite[]
   tarefas            Tarefa[]
   convidados         Convidado[]
+  necessidades       Necessidade[]
 }
 
 /// Convite para o parceiro entrar no casamento (spec §4).
@@ -130,6 +138,7 @@ model Contrato {
   createdAt     DateTime  @default(now())
   casamento     Casamento @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
   parcelas      Parcela[]
+  inclusos      ItemIncluso[]
 
   @@index([casamentoId])
 }
@@ -179,4 +188,33 @@ model Convidado {
   casamento   Casamento       @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
 
   @@index([casamentoId])
+}
+
+/// O que o casamento precisa (Etapa 11): "Mesas e cadeiras", "Iluminação"…
+model Necessidade {
+  id          String            @id @default(cuid())
+  casamentoId String
+  nome        String
+  categoria   Categoria?
+  status      StatusNecessidade @default(ABERTO)
+  casamento   Casamento         @relation(fields: [casamentoId], references: [id], onDelete: Cascade)
+  inclusos    ItemIncluso[]
+
+  @@index([casamentoId])
+}
+
+/// O que um contrato inclui (Etapa 11). Pertence ao Contrato (e, por ele, ao Casamento).
+/// Pode cobrir uma Necessidade do MESMO casamento; se a necessidade for removida, o item fica sem vínculo.
+model ItemIncluso {
+  id            String       @id @default(cuid())
+  contratoId    String
+  descricao     String
+  categoria     Categoria?
+  quantidade    Int?
+  necessidadeId String?
+  contrato      Contrato     @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+  necessidade   Necessidade? @relation(fields: [necessidadeId], references: [id], onDelete: SetNull)
+
+  @@index([contratoId])
+  @@index([necessidadeId])
 }

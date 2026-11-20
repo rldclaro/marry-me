@@ -6,6 +6,7 @@ import { MAX_LINHAS_CSV, detectarSeparador, interpretarCsvConvidados, lerCsv } f
 import { LIMITES, interpretarConvidadoForm, interpretarQuantidade, lerFormConvidado } from "@/lib/convidados/formulario";
 import { interpretarStatus } from "@/lib/convidados/status";
 import { agruparParaImpressao, type ConvidadoImpressao } from "@/lib/convidados/impressao";
+import { chaveConvidado, separarDuplicados } from "@/lib/convidados/duplicados";
 
 const c = (grupo: string, quantidade: number, status: ConvidadoParaCalculo["status"] = "PENDENTE"): ConvidadoParaCalculo => ({ grupo, quantidade, status });
 
@@ -17,10 +18,10 @@ describe("custo por pessoa", () => {
     expect(r.custoPorPessoa?.toDecimalPlaces(0).toFixed(0)).toBe("583");
   });
 
-  it("DOIS valores: principal por TODAS as pessoas (planejamento) e secundário por CONFIRMADOS", () => {
+  it("DOIS valores: principal por pendentes + confirmados (RECUSADOS fora) e secundário só por CONFIRMADOS", () => {
     const r = resumirConvidados([c("A", 100, "CONFIRMADO"), c("B", 60, "PENDENTE"), c("C", 40, "RECUSADO")], "100000");
-    expect(r).toMatchObject({ pessoas: 200, confirmados: 100, pendentes: 60, recusados: 40, convites: 3 });
-    expect(r.custoPorPessoa?.toFixed(2)).toBe("500.00");
+    expect(r).toMatchObject({ pessoas: 160, confirmados: 100, pendentes: 60, recusados: 40, convites: 3 });
+    expect(r.custoPorPessoa?.toFixed(2)).toBe("625.00"); // 100.000 ÷ 160 (não ÷ 200)
     expect(r.custoPorConfirmado?.toFixed(2)).toBe("1000.00");
   });
 
@@ -86,9 +87,23 @@ describe("custo por grupo", () => {
     expect(g[0].valor?.toFixed(2)).toBe("600.00");
   });
 
-  it("confirmados por grupo", () => {
+  it("confirmados por grupo; recusados não contam nas pessoas do grupo", () => {
     const g = resumirConvidados([c("A", 3, "CONFIRMADO"), c("A", 2, "RECUSADO")], "0").grupos[0];
-    expect(g).toMatchObject({ pessoas: 5, confirmados: 3 });
+    expect(g).toMatchObject({ pessoas: 3, confirmados: 3 });
+  });
+
+  it("RECUSADOS fora do custo do grupo: o valor se divide só entre pendentes + confirmados", () => {
+    const r = resumirConvidados([c("Amigos", 6, "CONFIRMADO"), c("Família", 4), c("Família", 10, "RECUSADO"), c("Trabalho", 5, "RECUSADO")], "1000");
+    expect(r.pessoas).toBe(10);
+    expect(r.grupos.map((g) => [g.grupo, g.pessoas, g.valor?.toFixed(2)])).toEqual([
+      ["Amigos", 6, "600.00"],
+      ["Família", 4, "400.00"],
+    ]); // "Trabalho" (só recusados) não aparece
+  });
+
+  it("todos recusaram → 0 pessoas previstas: custo por pessoa null, sem grupos", () => {
+    const r = resumirConvidados([c("A", 5, "RECUSADO")], "1000");
+    expect(r).toMatchObject({ pessoas: 0, recusados: 5, custoPorPessoa: null, custoPorConfirmado: null, grupos: [] });
   });
 });
 
@@ -129,23 +144,23 @@ describe("CSV — importação de convidados", () => {
       vazias: 0,
       ignoradas: [],
       convidados: [
-        { nome: "Família Silva", grupo: "Pais da noiva", quantidade: 4, status: "CONFIRMADO", mesa: null, observacao: null, presente: false },
-        { nome: "João & Marina", grupo: "Amigos", quantidade: 2, status: "PENDENTE", mesa: null, observacao: null, presente: false },
-        { nome: "Tio Carlos", grupo: "Pais do noivo", quantidade: 1, status: "RECUSADO", mesa: null, observacao: null, presente: false },
+        { linha: 2, dados: { nome: "Família Silva", grupo: "Pais da noiva", quantidade: 4, status: "CONFIRMADO", mesa: null, observacao: null, presente: false } },
+        { linha: 3, dados: { nome: "João & Marina", grupo: "Amigos", quantidade: 2, status: "PENDENTE", mesa: null, observacao: null, presente: false } },
+        { linha: 4, dados: { nome: "Tio Carlos", grupo: "Pais do noivo", quantidade: 1, status: "RECUSADO", mesa: null, observacao: null, presente: false } },
       ],
     });
   });
 
   it("sem as colunas quantidade e status: tudo 1 pessoa e PENDENTE; colunas em qualquer ordem e com acento/maiúscula", () => {
     const r = interpretarCsvConvidados("Grupo,NOME\nAmigos,Ana\n");
-    expect(r).toMatchObject({ ok: true, convidados: [{ nome: "Ana", grupo: "Amigos", quantidade: 1, status: "PENDENTE" }] });
+    expect(r).toMatchObject({ ok: true, convidados: [{ linha: 2, dados: { nome: "Ana", grupo: "Amigos", quantidade: 1, status: "PENDENTE" } }] });
   });
 
   it("ignora linhas vazias (sem contar como erro) e IGNORA as inválidas, dizendo a linha e o motivo", () => {
     const csv = ["nome,grupo,quantidade,status", "Ana,Amigos,2,", "", " , , ", ",Amigos,1,", "Bia,,1,", "Caio,Amigos,zero,", "Duda,Amigos,0,", "Eva,Amigos,99,", "Fabi,Amigos,1,talvez", "Gil,Amigos,3,confirmado", ""].join("\n");
     const r = interpretarCsvConvidados(csv);
     if (!r.ok) throw new Error(r.erro);
-    expect(r.convidados.map((x) => x.nome)).toEqual(["Ana", "Gil"]);
+    expect(r.convidados.map((x) => [x.linha, x.dados.nome])).toEqual([[2, "Ana"], [11, "Gil"]]);
     expect(r.vazias).toBe(2);
     expect(r.ignoradas.map((x) => x.linha)).toEqual([5, 6, 7, 8, 9, 10]);
     expect(r.ignoradas[0].motivo).toMatch(/nome/);
@@ -164,13 +179,13 @@ describe("CSV — importação de convidados", () => {
 
   it("o CSV nunca escolhe o casamento: não existe coluna casamentoId (ela é ignorada)", () => {
     const r = interpretarCsvConvidados("nome,grupo,casamentoId\nAna,Amigos,OUTRO\n");
-    expect(r.ok && r.convidados[0]).toEqual({ nome: "Ana", grupo: "Amigos", quantidade: 1, status: "PENDENTE", mesa: null, observacao: null, presente: false });
-    expect(r.ok && "casamentoId" in r.convidados[0]).toBe(false);
+    expect(r.ok && r.convidados[0].dados).toEqual({ nome: "Ana", grupo: "Amigos", quantidade: 1, status: "PENDENTE", mesa: null, observacao: null, presente: false });
+    expect(r.ok && "casamentoId" in r.convidados[0].dados).toBe(false);
   });
 
   it("espaços sobrando são limpos; texto com HTML entra como texto (o React escapa na tela)", () => {
     const r = interpretarCsvConvidados('nome,grupo\n"  Ana   Maria ","<b>Amigos</b>"\n');
-    expect(r.ok && r.convidados[0]).toMatchObject({ nome: "Ana Maria", grupo: "<b>Amigos</b>" });
+    expect(r.ok && r.convidados[0].dados).toMatchObject({ nome: "Ana Maria", grupo: "<b>Amigos</b>" });
   });
 });
 
@@ -236,5 +251,35 @@ describe("lista para impressão", () => {
 
   it("só recusados → lista vazia", () => {
     expect(agruparParaImpressao([p("A", "X", "RECUSADO")])).toEqual([]);
+  });
+});
+
+describe("CSV — duplicados (nome + grupo)", () => {
+  const csv = (linhas: string[]) => {
+    const r = interpretarCsvConvidados(["nome;grupo;quantidade", ...linhas].join("\n"));
+    if (!r.ok) throw new Error(r.erro);
+    return r.convidados;
+  };
+
+  it("mesma pessoa no mesmo grupo = duplicado, sem diferenciar maiúsculas, acentos e espaços", () => {
+    expect(chaveConvidado("João  Silva", "Família")).toBe(chaveConvidado(" joao silva ", "FAMILIA"));
+    expect(chaveConvidado("João", "Família")).not.toBe(chaveConvidado("João", "Trabalho")); // grupo diferente = outra pessoa
+  });
+
+  it("repetido dentro do arquivo: fica a 1ª ocorrência; as outras vão para o resumo", () => {
+    const { novas, duplicados } = separarDuplicados(csv(["Ana;Amigos;2", "Bia;Amigos;1", "ANA;amigos;3", "Ana;Trabalho;1"]), []);
+    expect(novas.map((e) => [e.linha, e.dados.nome, e.dados.grupo, e.dados.quantidade])).toEqual([
+      [2, "Ana", "Amigos", 2],
+      [3, "Bia", "Amigos", 1],
+      [5, "Ana", "Trabalho", 1],
+    ]);
+    expect(duplicados).toEqual([{ linha: 4, nome: "ANA", grupo: "amigos", motivo: "repetido-no-arquivo" }]);
+  });
+
+  it("já na lista do casamento: não entra de novo (importar o mesmo arquivo 2x não duplica)", () => {
+    const entradas = csv(["Ana;Amigos;2", "Bia;Amigos;1"]);
+    const { novas, duplicados } = separarDuplicados(entradas, [{ nome: "Ana", grupo: "Amigos" }, { nome: "Bia", grupo: "Amigos" }]);
+    expect(novas).toEqual([]);
+    expect(duplicados.map((d) => [d.linha, d.motivo])).toEqual([[2, "ja-na-lista"], [3, "ja-na-lista"]]);
   });
 });

@@ -43,7 +43,9 @@ export function Sidebar({ casal }: { casal: CasalShell }) {
           );
         })}
 
-        <div className="mt-3.5 px-[13px] pb-1.5 text-[11px] uppercase tracking-[0.08em] text-apagado">Em breve</div>
+        {ITENS_EM_BREVE.length > 0 && (
+          <div className="mt-3.5 px-[13px] pb-1.5 text-[11px] uppercase tracking-[0.08em] text-apagado">Em breve</div>
+        )}
         {ITENS_EM_BREVE.map((item) => (
           <div
             key={item.rotulo}
